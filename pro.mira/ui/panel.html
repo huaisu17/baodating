@@ -7,7 +7,7 @@
 </head>
 <body>
 <header>
-  <button id="home" aria-label="返回调查首页"><img src="icon.png" alt=""><strong>包打听</strong></button>
+  <button id="home" aria-label="返回调查首页"><img src="icon.png" alt=""><strong>包打听</strong><small>0.3.1</small></button>
   <button id="history" data-icon="history">历史</button>
   <button id="help" data-icon="help" aria-label="使用说明"></button>
 </header>
@@ -42,10 +42,15 @@
   <div id="topics"></div>
   <div class="line heading"><h2>调查方式</h2><button id="auto" data-icon="spark">智能选择</button></div>
   <div id="methods" class="grid"></div>
+  <div id="engineRow">
+    <label><input type="checkbox" id="engine" checked>近期动态使用 last30days 核心</label>
+    <p>通过会话运行 Python，向 Hacker News 和 DEV 发送公开关键词。无法运行时改查网页。</p>
+  </div>
   <div class="line heading"><h2>调查范围</h2><select id="days" aria-label="时间范围">
     <option value="0">不限时间</option><option value="1">今天</option><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="90">近 90 天</option><option value="365">近一年</option>
   </select></div>
-  <div class="segments" id="sources"><button data-live="false" data-icon="web">仅网页</button><button data-live="true" data-icon="layers">全网数据</button></div>
+  <div class="segments" id="sources"><button data-live="false" data-icon="web">仅网页</button><button data-live="domestic">三站速查</button><button data-live="true" data-icon="layers">全网数据</button></div>
+  <div id="threeSites" hidden><span>小红书</span><span>知乎</span><span>B 站</span><strong>0.034 额度</strong></div>
   <div id="budgetRow" class="line" hidden><label for="budget">数据预算</label><select id="budget"><option value="0.1">0.10 额度</option><option selected value="0.3">0.30 额度</option><option value="1">1.00 额度</option></select></div>
   <p id="cost"></p>
   <label id="counterRow" hidden><input type="checkbox" id="counter">重点寻找反例和失败案例</label>

@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "pro.mira" / "ui"
-OUTPUT = ROOT.parent / "baodating-checks"
+OUTPUT = ROOT.parent / "baodating-v3-checks"
 OUTPUT.mkdir(exist_ok=True)
 BRIDGE = """
 const data=new Map();
@@ -12,6 +12,8 @@ window.calls=[];
 window.connected=true;
 window.target={title:'AI 调研工具的使用反馈',agent:'Codex',sessionKey:'session-test-01234567'};
 window.space={
+  me:async()=>({app:{id:'plugin:baodating-dev-v2@dev'}}),
+  fn:async(name,args)=>{if(name==='importReply') return importReply(args,{space}); throw Error(name)},
   storage:{
     get:async k=>({value:data.get(k)}),set:async(k,v)=>data.set(k,v),
     remove:async k=>data.delete(k),keys:async()=>[...data.keys()]},
@@ -19,7 +21,14 @@ window.space={
   ui:{openExternal:async url=>window.opened=url}
 };
 """ + (UI.parent / "functions.js").read_text(encoding="utf8").replace("export ", "") + """
-window.respond=async (index,args)=>deliver({id:calls[index][1].id,...args},{space});
+window.respond=async (index,args)=>{
+  const id=calls[index][1].id;
+  if (args.findings) {
+    await rankEvidence({id,rows:args.findings[0].sources,calls:[]},{space});
+    args.findings[0].refs=['E1'];
+  }
+  return deliver({id,...args},{space});
+};
 """
 
 
@@ -65,7 +74,13 @@ def run():
         page.click("#suggest")
         page.evaluate("respond(0,{topics:['怎样挑选一款会议记录工具？','其他选题']})")
         page.locator("#topics button").first.click()
+        page.click('[data-mode="deep"]')
+        assert page.locator("#engineRow").is_hidden()
         page.click('[data-mode="recent"]')
+        assert page.is_checked("#engine")
+        page.click('[data-live="domestic"]')
+        assert page.is_visible("#threeSites") and not page.is_visible("#budgetRow")
+        page.screenshot(path=OUTPUT / "domestic.png", full_page=True)
         page.click('[data-live="true"]')
         page.screenshot(path=OUTPUT / "live.png", full_page=True)
         page.click("#start")
@@ -73,6 +88,7 @@ def run():
         job = page.evaluate("calls[1][1]")
         assert page.evaluate("calls[1][0]") == "investigate30"
         assert (job["budget"], job["mode"], job["days"]) == (0.3, "recent", 30)
+        assert job["publicEngine"] is True
         assert job["topic"].startswith("怎样")
         page.click("#home")
         page.click('[data-live="false"]')
@@ -80,15 +96,17 @@ def run():
         page.wait_for_selector("#other h1")
         assert page.evaluate("calls[2][1].budget") == 0
         assert page.evaluate("calls[2][0]") == "investigate0"
-        report = {"title": "会议记录工具 · 测试样本", "summary": "先用一段多人对话测试说话人区分，再比较导出格式。",
+        report = {"methods": ["recent"],"audit": [{"source": src, "status":"ok","query":"meeting", "received":4, "in_window":3, "kept":2} for src in ("hackernews","devto")], "title": "会议记录工具 · 测试样本", "summary": "先用一段多人对话测试说话人区分，再比较导出格式。",
                   "usage": "模拟数据，未联网", "limits": "仅用于界面测试。",
                   "findings": [{"claim": "第一步先验证转写准确度。", "sources": [
-                      {"title": "示例原文", "url": "https://example.com/", "note": "多人会议样本", "date": "测试"}]}]}
+                      {"title": "示例原文", "url": "https://example.com/", "note": "多人会议样本", "date": page.evaluate("new Date(Date.now()+28800000).toISOString().slice(0,10)")}]}]}
         page.evaluate("r=>respond(1,r)", report)
         page.wait_for_timeout(1950)
         assert page.locator("#other h1").inner_text() == "正在调查"
         page.evaluate("r=>respond(2,r)", report)
         page.wait_for_selector(".link")
+        page.click(".trace summary")
+        assert "Hacker News" in page.locator(".trace").inner_text()
         page.screenshot(path=OUTPUT / "result.png", full_page=True)
         page.click(".link")
         assert page.evaluate("window.opened") == "https://example.com/"
@@ -114,6 +132,31 @@ def run():
         page.wait_for_selector('[data-state="unknown"]')
         assert "暂不可用" in page.locator("#sessionTitle").inner_text()
         assert "会议记录工具选型" not in page.locator("#sessionBar").inner_text()
+        page.evaluate("() => {space.session.info=async()=>target; space.session.send=async(kind,json)=>calls.push([kind,JSON.parse(json)])}")
+        page.click("#refresh")
+        page.wait_for_selector('[data-state="ready"]')
+        page.click('[data-live="domestic"]')
+        page.click("#start")
+        page.wait_for_selector("#other h1")
+        assert page.evaluate("calls.at(-1)[0]") == "domestic34"
+        assert page.evaluate("calls.at(-1)[1].budget") == 0.034
+        assert page.evaluate("calls.at(-1)[1].appId") == "plugin:baodating-dev-v2@dev"
+        count = page.evaluate("calls.length")
+        page.get_by_text("会话已回答？粘贴导入").click()
+        page.get_by_label("会话回答").fill(
+            "# 会话结论\n[原文](https://example.org/test)\n"
+            "[危险](javascript:alert(1)) <img src=x> https://user@example.org/"
+        )
+        page.get_by_text("保存到这条记录").click()
+        page.wait_for_selector(".link")
+        assert page.locator("#other img").count() == 0
+        assert page.locator(".link").count() == 1
+        page.click(".link")
+        assert page.evaluate("window.opened") == "https://example.org/test"
+        assert page.evaluate("calls.length") == count
+        page.click("#history")
+        page.locator(".entry").filter(has_text="会话导入").click()
+        assert "会话结论" in page.locator("#other").inner_text()
         assert not errors, errors
         browser.close()
         print("PASS: 5 widths, selection, budget, callbacks, isolation, links, reuse, history, failure")

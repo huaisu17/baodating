@@ -8,6 +8,22 @@ A session research assistant docked in the Mira right rail. Open it beside any W
 
 > **Works without Personal Plus.** Keep the default **Web only** (`仅网页`) mode to use all six research workflows using your session's web search. Personal Plus users can opt in to **Live Data** (`全网数据`) with selectable soft budget tiers (`0.10` / `0.30` / `1.00` credits).
 
+## Callback recovery in 0.3.1
+
+The connection indicator identifies the session receiving the request. If its tool list lacks the v3 callbacks, the agent can use Mira's spaceAppCall with the same plugin's rankEvidence and deliver functions when available and authorized. Development and marketplace plugins have separate storage. After a turn finishes without delivering, open the pending history item and paste the original answer. Saving closes the request, preserves the text and links, and skips searches and ranking.
+
+## Three-site search in 0.3
+
+Select 三站速查 to ask the agent to check current prices and request up to one page each from Xiaohongshu, Zhihu and Bilibili. The combined soft budget is 0.034 credits. The agent skips unavailable or over-budget endpoints. Web only remains the default. Only the host can enforce actual charges.
+
+The agent sends up to 90 candidate records and call receipts to bdt_rank_v3. The plugin filters dates, normalizes links and collapses duplicates, retaining distinct Zhihu answers. The score weights topic relevance (70%), recency (20%) and within-channel engagement (10%). It does not measure credibility. Up to 12 candidates remain available for citation, with one slot reserved per channel. The report references stable IDs and displays counts and estimated charges based on the agent's records. Older pending requests may require viewing the original session.
+
+## Public-source research
+
+Select **近期动态** or let Auto choose it. With the last30days option checked, the session agent is instructed to run the bundled Python 3.10+ script, sending short public terms to Hacker News (Algolia) and DEV. This also applies in Web only mode. Uncheck the option to use only the session's search tools. The agent may need permission to execute Python. With missing runtime, skill path, or permission, it should use web search and report the fallback. Open the report's method row for agent-reported per-query counts. Counts describe adapter results before cross-source fusion. They are not independent verification of tool activity.
+
+This release embeds selected MIT-licensed [last30days v5.1.2](https://github.com/mvanhorn/last30days-skill/releases/tag/v5.1.2) modules for retrieval, scoring, deduplication and rank fusion. It omits the upstream CLI, credential handlers and other providers. See [provenance](skills/bdt-recent/UPSTREAM.md). Other modes still use Baodating's own workflows. Screenshots illustrate the original 0.1 interface.
+
 ## Quick Start (4 Steps)
 
 1. **Install & Open**: In Mira, open **Settings › Plugins › Mira Plugins**, search for **包打听** (`Baodating`, ID `huaisu17.baodating@mira`), and install it. Open or create a **Work Session**, then launch **Apps › Plugin Pages › 包打听** in the right rail (you can pin it to the rail).
@@ -16,7 +32,7 @@ A session research assistant docked in the Mira right rail. Open it beside any W
    - Type a question (up to 600 characters; keep it public — no secrets or private data) or click **从对话提取** to suggest 1–3 searchable topics from the conversation (no web calls; uses session model quota).
    - Keep **智能选择** (auto) or pick one of the six workflows below, plus a time window (`不限时间`, `今天`, `近 7 天`, `近 30 天`, `近 90 天`, `近一年`).
    - Stay on **仅网页** (default, no Plus required) or switch to **全网数据** with a `0.10` / `0.30` / `1.00` credit budget.
-4. **Review & Reuse**: Completed reports return via the `bdt_report` tool with a summary, up to 6 findings (1–3 `http(s)` source links each), limitations, and estimated data usage. Copy as Markdown, click **找反例** to prefill a counter-evidence follow-up, re-run, or browse cross-session history.
+4. **Review & Reuse**: Completed reports return via the `bdt_report_v3` tool with a summary, up to 6 findings (1–3 `http(s)` source links each), limitations, and estimated data usage. Copy as Markdown, click **找反例** to prefill a counter-evidence follow-up, re-run, or browse cross-session history.
 
 ## Standard vs. Personal Plus
 
@@ -58,8 +74,8 @@ A session research assistant docked in the Mira right rail. Open it beside any W
 ## Permissions & Safety Design
 
 - **`session:read`**: Reads bound session title, agent label, and key suffix for the status bar and pre-send switch detection. Never sent to external search services.
-- **`session:prompt`**: Only on explicit button click, sends one of the five fixed manifest prompt templates (`suggest`, `investigate0`, `investigate10`, `investigate30`, `investigate100`).
-- **No direct network, no API keys, no background daemon**: The panel itself runs inside Mira's sandbox. Model and search access come solely from your active Mira session.
+- **`session:prompt`**: Only on explicit button click, sends one of the six fixed manifest prompt templates (`suggest`, `domestic34`, `investigate0`, `investigate10`, `investigate30`, `investigate100`).
+- **No direct network, no API keys, no background daemon**: The panel itself runs inside Mira's sandbox. The session controls model and search access. Its optional Python script makes the public requests described above.
 - **Per-request isolation & URL validation**: Random `bdt-<hex>` IDs prevent cross-session overwrites; `deliver` rejects unknown/duplicate IDs and non-`http(s)` or credential-bearing URLs.
 - **Soft budget constraint**: Each Live Data tier maps to its own fixed template instructing the agent to check prices with `social_data_find` first and stay within budget (max 8 calls), falling back to web search if unavailable or over budget. Because the panel cannot intercept individual agent tool calls, budgets are prompt-level soft limits; always refer to Mira's billing.
 - **UI & Theme**: Adapts to narrow right-rail widths and light/dark themes.
@@ -72,6 +88,8 @@ cd baodating
 
 node build.mjs                                                         # sync skills -> plugin.json & modes.js (Node 22+)
 node tests/contract.mjs                                                # manifest, isolation & URL validation tests
+node tests/ranking.mjs
+python -B -I -S tests/engine.py                                        # offline engine tests
 python tests/smoke.py                                                  # offline Playwright + Edge UI tests
 & "$env:USERPROFILE\.mirasim\bin\mirasim-publish.exe" plugin check .   # validate manifest & dry-run pack UI
 & "$env:USERPROFILE\.mirasim\bin\mirasim-publish.exe" plugin dev .     # hot-mount locally in Mira
@@ -83,7 +101,7 @@ python tests/smoke.py                                                  # offline
 | Field | Value |
 |---|---|
 | Plugin ID | `huaisu17.baodating@mira` |
-| Version | `0.1.2` |
+| Version | `0.3.1` |
 | Category | `data` |
 | Surfaces | `desktop`, `web` (`scope: session`) |
 | Permissions | `session:read`, `session:prompt` |
