@@ -99,7 +99,9 @@ window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored
   };
   $('resetStrategy').onclick=reset;
   for(const field of [also,priority,layout,focus,$('counter'),name,$('days'),$('engine')]){
-    field.addEventListener('input',()=>{hint('');sync()});
+    const onEdit=()=>{hint('');sync()};
+    field.addEventListener('input',onEdit);
+    field.addEventListener('change',onEdit);
   }
   async function write(next,selected,message){
     if(saving||!ready) return;

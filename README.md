@@ -6,9 +6,13 @@
 
 Baodating runs research from Mira's right rail. The default mode starts a dedicated session with the host's default agent in ~/Baodating-Research. The session uses model quota and a concurrency slot and is archived on completion. Linked mode includes excerpts from the last 1, 3 or 5 completed answers in a selected conversation (up to 3000 characters total). These excerpts go to the model and can remain in the archived transcript. Only current-session mode sends work to your active conversation.
 
-The two background modes require desktop Mira on port 4970, the same local user, a compatible host-managed service and Node.js 20+ on PATH. Cancel in the waiting view. After 12 minutes the service requests a stop. If the host loses contact, check Mira before resubmitting.
+The two background modes require desktop Mira (port from `MIRASIM_HOST_PORT`, defaulting to `4970`), the same local user, a compatible host-managed service and Node.js 20+ on PATH. Cancel in the waiting view. After 12 minutes the service requests a stop. If the host loses contact, check Mira before resubmitting.
 
 > **Works without Personal Plus.** Keep the default **Web only** (`仅网页`) mode to use all six research workflows using your session's web search. Personal Plus users can opt in to **Live Data** (`全网数据`) with selectable soft budget tiers (`0.10` / `0.30` / `1.00` credits).
+
+## Investigation strategies in 0.8.0
+
+Expand **调查策略** to apply one of 3 built-in presets or save up to 20 custom templates locally in plugin storage. Templates store only workflow pairing (`also`), priority channel (`priority`), report layout (`standard` / `brief` / `evidence`), public focus note (`focus`), time window, `publicEngine`, and counter-evidence flags — never topics, conversations, models, or paid settings. Applying a template always resets data access to Web only.
 
 ## Task center in 0.7.0
 
@@ -122,7 +126,7 @@ python tests/smoke.py                                                  # offline
 | Field | Value |
 |---|---|
 | Plugin ID | `huaisu17.baodating@mira` |
-| Version | `0.7.0` |
+| Version | `0.8.0` |
 | Category | `data` |
 | Surfaces | `desktop`, `web` (`scope: session`) |
 | Declared and host-derived permissions | `session:read`, `session:activity`, `session:prompt`, `host:run`, `host:service` |

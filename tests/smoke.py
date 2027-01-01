@@ -35,6 +35,8 @@ window.space={
   ui:{openExternal:async url=>window.opened=url,status:async(label,tip)=>statusLog.push([label,tip])}
 };
 """ + (UI.parent / "functions.js").read_text(encoding="utf8").replace("export ", "") + """
+window.rankEvidence=rankEvidence;
+window.deliver=deliver;
 window.respond=async (index,args)=>{
   const id=calls[index][1].id;
   if (args.findings) {

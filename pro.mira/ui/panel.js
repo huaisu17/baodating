@@ -293,7 +293,7 @@ async function detectFocus(){
   $('useFocus').hidden=!hit||focusedKey===picker.value;
   syncButtons();
 }
-function showBackground(reason=''){
+function showBackground(reason='', forceStatus=false){
   const ready=Boolean(bridge),label=ready?'就绪':reason?'未连接':'检查中';
   const title=ready?(route==='linked'?'仅引用回答，后台独立执行':'无需打开工作会话'):reason?'后台服务不可用':'正在连接本机 Mira';
   const hint=reason?reason+'。可刷新重试或切换到「当前会话」。':'可独立选择模型。后台会话结束后自动归档，需要确认权限时请在 Mira 中处理。';
@@ -305,15 +305,15 @@ function showBackground(reason=''){
   $('sessionHint').textContent=hint;
   $('sessionHint').hidden=!reason&&!expanded;
   $('binding').textContent='后台会话使用模型用量，完成后自动归档';
-  if(!active) pushStatus(label,title);
+  if(!active) pushStatus(label,title,forceStatus===true);
   syncButtons();
 }
-async function connectBackground(){
+async function connectBackground(forceStatus=false){
   const revision=++bindingVersion;
   ++modelRevision;
   ++focusRevision;
   bridge=null;
-  showBackground();
+  showBackground('',false);
   try {
     if(!sdk?.service?.call) throw Error('请使用支持托管服务的 Mira 桌面端');
     const me=await sdk.me();
@@ -346,9 +346,9 @@ async function connectBackground(){
     const preferred=$('temporary').checked?selection:fixed;
     if(preferred?.agent||$('modelBox').open) loadAgents(preferred);
     else {selection=null;modelState('设置仅用于独立调查和关联会话。')}
-    showBackground();
+    showBackground('',forceStatus===true);
   } catch(e) {
-    if(revision===bindingVersion) showBackground(String(e.message||e).slice(0,100));
+    if(revision===bindingVersion) showBackground(String(e.message||e).slice(0,100),forceStatus===true);
   }
 }
 function selectRoute(value){
@@ -1268,7 +1268,7 @@ $('sessionDetail').onclick=()=>{
     $('sessionDetail').setAttribute('aria-expanded',String(expanded));
   }
 };
-$('refresh').onclick=()=>route==='current'?binding(true):connectBackground();
+$('refresh').onclick=()=>route==='current'?binding(true):connectBackground(true);
 selectRoute('independent');
 initDrafts();
 initTasks();

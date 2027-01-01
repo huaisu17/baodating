@@ -85,7 +85,7 @@ const rankTool={name:'bdt_rank_v3',fn:'rankEvidence',description:'包打听调�
 const app={id:'research',title:'Baodating',titleZh:'包打听',scope:'session',surfaces:['desktop','web'],status:true,ui:'pro.mira/ui/panel.html',prompts};
 const tool={name:'bdt_report_v3',fn:'deliver',description:'仅用于包打听侧栏请求，调查先用 bdt_rank_v3 再以 findings[].refs 引用其编号，调查填 methods，近期动态另传脚本 audit 或 fallback。按原始 id 回传选题 topics，或调查 title、summary、findings、limits、usage。',input};
 const ext={apiVersion:1,category:'data',displayName:'Baodating',displayNameZh:'包打听',
- descriptionZh:'Mira 右侧栏调查助手，默认仅查网页，无需个人 Plus。可按需开启全网数据并设置预算。打开「应用›插件页面›包打听」，输入问题即可独立调查，也能关联会话提取选题或发到当前会话。后台调查需要 Mira 桌面端、Node.js 20+ 和服务权限，支持选择模型与思考深度，消耗模型用量，结束后自动归档。支持近期动态、深度调查、真实口碑、竞品分析、痛点挖掘、事实核查。报告含原文链接、局限与反例，可查看执行详情、复制 Markdown 和回查历史。近期动态可选用随包 Python 3.10+ 脚本向 Hacker News 与 DEV 发送公开关键词并在本地排序，不可用时改查网页。MIT。',
+ descriptionZh:'Mira 右侧栏调查助手，默认仅查网页（无需个人 Plus），也可按需开启全网数据并设置预算。支持独立调查、关联会话和当前会话三种模式；本机后台调查需 Node.js 20+ 和 Mira 托管服务，可选模型与思考深度、查看实时进度，消耗模型用量并在完成后自动归档。内置六种调查方法与自定义策略模板，报告附原文链接、局限与反例，支持复制 Markdown、任务中心与历史回查。近期动态可选用随包 Python 3.10+ 脚本（skills/bdt-recent/scripts/）向 Hacker News 与 DEV 发送公开关键词并在本地排序，不可用时自动改查网页。MIT。',
  icon:'pro.mira/ui/icon.png',
  cover:'pro.mira/assets/cover.png',
  screenshots:[
@@ -112,7 +112,6 @@ ext.services=[{id:'research',mcp:'bdt-local',idleSec:1800,tools:[
  {name:'run',title:'Queue a Mira investigation',titleZh:'加入后台队列，依次新建调查会话并在完成后归档',writes:true,timeoutSec:900}
 ]}];
 ext.permissions.push('session:activity');
-ext.descriptionZh='本机后台调查需 Node.js 20+ 和 Mira 托管服务。可选模型和思考深度，查看实时进度，按需引用会话最近的回答。完成后归档，消耗模型用量。'+ext.descriptionZh.replace('在工作会话旁打开','打开');
 const pkg={name:'baodating',version:VERSION,
  description:'Mira right-rail session research assistant with six evidence-based workflows (recent, deep, reviews, compare, needs, verify). Works without Personal Plus in Web-only mode, or opt in to Mira Live Data with selectable soft budget tiers (0.10/0.30/1.00). Optional Python 3.10+ scripts in skills/bdt-recent/scripts/ query public Hacker News and DEV endpoints with short keywords (no credentials) and rank results locally; falls back to web search if unavailable. Returns structured reports with source links, limits, counter-evidence, Markdown copy, and cross-session history. MIT.',
  homepage:'https://github.com/huaisu17/baodating',

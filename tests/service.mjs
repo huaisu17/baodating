@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {execute,compose} from '../pro.mira/service/runner.mjs';
+import {execute,compose,miraPort} from '../pro.mira/service/runner.mjs';
 import {modelChoices,validateSelection} from '../pro.mira/service/models.mjs';
 import {importReply,deliver} from '../pro.mira/functions.js';
 const app='plugin:baodating-dev-v2@dev',id='bdt-1234567890123456';
@@ -74,4 +74,8 @@ assert.throws(()=>compose({...base,budget:55},app,''));
 assert.match(compose({...base,budget:0.034,domestic:true},app,''),/0\.034/);
 const late=new Map([['job.'+id,{...base,kind:'suggest'}],['run.'+id,{phase:'cancelled'}]]);
 await assert.rejects(deliver({id,topics:['late']},{space:{storage:late}}),/停止/);
+assert.equal(miraPort({}),'4970');
+assert.equal(miraPort({MIRASIM_HOST_PORT:'4950'}),'4950');
+assert.equal(miraPort({MIRASIM_HOST_PORT:'bad'}),'4970');
+assert.equal(miraPort({MIRASIM_HOST_PORT:'99999'}),'4970');
 console.log('PASS: independent, linked, isolation, fallback, abort, archive, replay, budget, topic');

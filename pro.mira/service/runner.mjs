@@ -15,10 +15,16 @@ export const shutdown=()=>scheduler.close();
 
 const exec=promisify(execFile);
 const exe=join(homedir(),'.mirasim','bin',process.platform==='win32'?'mirasim.exe':'mirasim');
+export function miraPort(env=process.env){
+  const raw=String(env?.MIRASIM_HOST_PORT||'').trim();
+  const num=Number(raw);
+  return /^\d{2,5}$/.test(raw)&&num>=1&&num<=65535?String(num):'4970';
+}
+const hostPort=miraPort();
 async function cli(...args) {
-  // Explicit desktop port. Without it Mira can create an unrelated one-shot host.
+  // Prefer the port provided by Mira; fall back to the desktop default port.
   try {
-    const {stdout}=await exec(exe,['ui-cli','--port','4970',...args],{windowsHide:true,timeout:18000,maxBuffer:2*1024*1024});
+    const {stdout}=await exec(exe,['ui-cli','--port',hostPort,...args],{windowsHide:true,timeout:18000,maxBuffer:2*1024*1024});
     return JSON.parse(stdout);
   } catch {throw Error('本机 Mira 桌面端未响应，请检查连接或选择当前会话。')}
 }
@@ -63,7 +69,7 @@ export function desktop(appId) {
   // The official watcher owns the authenticated WebSocket. No tokens in the plugin.
   const sleep=async(receipt,signal)=>{
     try {
-      await exec(exe,['ui-cli','--port','4970','watch','--session',receipt.sessionKey,'--seconds','12'],
+      await exec(exe,['ui-cli','--port',hostPort,'watch','--session',receipt.sessionKey,'--seconds','12'],
         {signal,windowsHide:true,timeout:16000,maxBuffer:1024*1024});
     } catch {
       if(!signal?.aborted) await delay(2000);
