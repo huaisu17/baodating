@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
-const VERSION = '0.3.1';
+const VERSION = '0.3.2';
 const modes = [
   [
     "recent",
@@ -84,7 +84,7 @@ const rankTool={name:'bdt_rank_v3',fn:'rankEvidence',description:'包打听 0.3 
 const app={id:'research',title:'Baodating',titleZh:'包打听',scope:'session',surfaces:['desktop','web'],status:true,ui:'pro.mira/ui/panel.html',prompts};
 const tool={name:'bdt_report_v3',fn:'deliver',description:'仅用于包打听 0.3 侧栏请求，调查先用 bdt_rank_v3 再以 findings[].refs 引用其编号，调查填 methods，近期动态另传脚本 audit 或 fallback。按原始 id 回传选题 topics，或调查 title、summary、findings、limits、usage。',input};
 const ext={apiVersion:1,category:'data',displayName:'Baodating',displayNameZh:'包打听',
- descriptionZh:'Mira 右侧栏会话调查助手，支持无个人 Plus 仅网页调查，也可按需开启全网数据并设置预算。怎么用：在工作会话旁打开「应用›插件页面›包打听」，输入问题或点「从对话提取」，选择智能选择或六种调查方式（近期动态、深度调查、真实口碑、竞品分析、痛点挖掘、事实核查），报告带原文出处、局限与反例回传右栏，支持复制 Markdown、找反例和历史回查。MIT。',
+ descriptionZh:'Mira 右侧栏会话调查助手，支持无个人 Plus 仅网页调查，也可按需开启全网数据并设置预算。怎么用：在工作会话旁打开「应用›插件页面›包打听」，输入问题或点「从对话提取」，选择智能选择或六种调查方式（近期动态、深度调查、真实口碑、竞品分析、痛点挖掘、事实核查），报告带原文出处、局限与反例回传右栏，支持复制 Markdown、找反例和历史回查。选「近期动态」并勾选公开源时，可调用随包 Python 3.10+ 脚本（skills/bdt-recent/scripts/）向 Hacker News 与 DEV 发送公开关键词并做本地排序，无权限或无 Python 时自动改查网页。MIT。',
  icon:'pro.mira/ui/icon.png',
  cover:'pro.mira/assets/cover.png',
  screenshots:[
@@ -100,7 +100,7 @@ const ext={apiVersion:1,category:'data',displayName:'Baodating',displayNameZh:'�
  ],
  permissions:['session:read','session:prompt'],functions:{entry:'pro.mira/functions.js',timeoutSec:20},contributes:{apps:[app],tools:[rankTool,tool]}};
 const pkg={name:'baodating',version:VERSION,
- description:'Mira right-rail session research assistant with six evidence-based workflows (recent, deep, reviews, compare, needs, verify). Works without Personal Plus in Web-only mode, or opt in to Mira Live Data with selectable soft budget tiers (0.10/0.30/1.00). Returns structured reports with source links, limits, counter-evidence, Markdown copy, and cross-session history. MIT.',
+ description:'Mira right-rail session research assistant with six evidence-based workflows (recent, deep, reviews, compare, needs, verify). Works without Personal Plus in Web-only mode, or opt in to Mira Live Data with selectable soft budget tiers (0.10/0.30/1.00). Optional Python 3.10+ scripts in skills/bdt-recent/scripts/ query public Hacker News and DEV endpoints with short keywords (no credentials) and rank results locally; falls back to web search if unavailable. Returns structured reports with source links, limits, counter-evidence, Markdown copy, and cross-session history. MIT.',
  homepage:'https://github.com/huaisu17/baodating',
  repository:'https://github.com/huaisu17/baodating',
  author:{name:'huaisu17'},

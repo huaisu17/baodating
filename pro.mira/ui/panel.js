@@ -62,12 +62,39 @@ function homePage(){show(true);binding()}
 function bound() {
   try { return !!sdk?.session?.bound?.() && !!sdk.session.send } catch { return false }
 }
-let currentSession=null, bindingVersion=0, expanded=false, lastStatus='';
+const STATUS_INTERVAL=2200;
+let currentSession=null, bindingVersion=0, expanded=false;
+let lastStatus='', lastStatusAt=0, statusTimer=null, pendingStatus=null;
+function flushStatus(){
+  clearTimeout(statusTimer);
+  statusTimer=null;
+  if (!pendingStatus || !sdk?.ui?.status) return;
+  const {label,tooltip,key}=pendingStatus;
+  if (key===lastStatus) { pendingStatus=null; return; }
+  const wait=STATUS_INTERVAL-(Date.now()-lastStatusAt);
+  if (wait>0) {
+    statusTimer=setTimeout(flushStatus,wait);
+    return;
+  }
+  pendingStatus=null;
+  lastStatus=key;
+  lastStatusAt=Date.now();
+  try { Promise.resolve(sdk.ui.status(label,tooltip)).catch(()=>{}); } catch {}
+}
+function pushStatus(label, title, force=false){
+  if (!sdk?.ui?.status) return;
+  const tooltip=(label+' · '+title).slice(0,80);
+  const key=label+'\n'+tooltip;
+  if (!force && key===lastStatus && !pendingStatus) return;
+  if (force) lastStatus='';
+  pendingStatus={label,tooltip,key};
+  flushStatus();
+}
 function syncButtons(){
   $('start').disabled=$('suggest').disabled=busy || !currentSession;
   $('refresh').disabled=busy;
 }
-function showSession(session) {
+function showSession(session, forceStatus=false) {
   currentSession=session;
   const offline=!session;
   const title=session?.title || (offline?'打开工作会话后刷新':'会话名称暂不可用');
@@ -84,11 +111,7 @@ function showSession(session) {
   $('sessionHint').hidden=!offline && !expanded && session.identified;
   $('binding').textContent=offline?'连接工作会话后即可调查':'使用当前会话的模型额度';
   syncButtons();
-  const status=label+' · '+title;
-  if (lastStatus!==status) {
-    lastStatus=status;
-    try { Promise.resolve(sdk?.ui?.status?.(label,status)).catch(()=>{}); } catch {}
-  }
+  pushStatus(label,title,forceStatus);
 }
 async function readSession(){
   if (!bound()) return null;
@@ -101,19 +124,22 @@ async function readSession(){
   finally {clearTimeout(timeout)}
   if (!bound()) return null;
   const field=k=>typeof info?.[k]==='string'?info[k].trim():'';
-  const key=field('sessionKey'), agent=field('agent'), name=field('title');
+  const key=field('sessionKey'), agent=field('agent'), name=field('title'), folder=field('folder');
   const shortId=key?'#'+key.slice(-8):'';
-  return {key:key||name,title:name||[agent,shortId].filter(Boolean).join(' '),
-    shortId,agent,identified:Boolean(key||name)};
+  return {key:key||name||folder,title:name||[agent,folder||shortId].filter(Boolean).join(' '),
+    shortId,agent,identified:Boolean(key||name||folder)};
 }
-async function binding(){
+async function binding(force=false){
   if (busy || document.hidden) return;
   const version=++bindingVersion;
   $('refresh').setAttribute('aria-busy','true');
-  const session=await readSession();
-  if (version!==bindingVersion) return;
-  $('refresh').removeAttribute('aria-busy');
-  showSession(session);
+  try {
+    const session=await readSession();
+    if (version!==bindingVersion) return;
+    showSession(session,force===true);
+  } finally {
+    if (version===bindingVersion) $('refresh').removeAttribute('aria-busy');
+  }
 }
 function select(id) {
   mode=id;
@@ -470,8 +496,8 @@ $('sessionDetail').onclick=()=>{
   expanded=!expanded;
   showSession(currentSession);
 };
-$('refresh').onclick=binding;
+$('refresh').onclick=()=>binding(true);
 binding();
-window.addEventListener('focus',binding);
-document.addEventListener('visibilitychange',binding);
-setInterval(binding,5000);
+window.addEventListener('focus',()=>binding());
+document.addEventListener('visibilitychange',()=>binding());
+setInterval(()=>binding(),5000);

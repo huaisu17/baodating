@@ -101,7 +101,7 @@ python tests/smoke.py                                                  # offline
 | Field | Value |
 |---|---|
 | Plugin ID | `huaisu17.baodating@mira` |
-| Version | `0.3.1` |
+| Version | `0.3.2` |
 | Category | `data` |
 | Surfaces | `desktop`, `web` (`scope: session`) |
 | Permissions | `session:read`, `session:prompt` |

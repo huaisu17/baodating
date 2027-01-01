@@ -11,6 +11,7 @@ const data=new Map();
 window.calls=[];
 window.connected=true;
 window.target={title:'AI 调研工具的使用反馈',agent:'Codex',sessionKey:'session-test-01234567'};
+window.statusLog=[];
 window.space={
   me:async()=>({app:{id:'plugin:baodating-dev-v2@dev'}}),
   fn:async(name,args)=>{if(name==='importReply') return importReply(args,{space}); throw Error(name)},
@@ -18,7 +19,7 @@ window.space={
     get:async k=>({value:data.get(k)}),set:async(k,v)=>data.set(k,v),
     remove:async k=>data.delete(k),keys:async()=>[...data.keys()]},
   session:{bound:()=>connected,info:async()=>target,send:async(kind,json)=>calls.push([kind,JSON.parse(json)])},
-  ui:{openExternal:async url=>window.opened=url}
+  ui:{openExternal:async url=>window.opened=url,status:async(label,tip)=>statusLog.push([label,tip])}
 };
 """ + (UI.parent / "functions.js").read_text(encoding="utf8").replace("export ", "") + """
 window.respond=async (index,args)=>{
@@ -157,9 +158,29 @@ def run():
         page.click("#history")
         page.locator(".entry").filter(has_text="会话导入").click()
         assert "会话结论" in page.locator("#other").inner_text()
+        # Status bar convergence: rapid offline->online switch within 2.2s must flush final state,
+        # tooltip must stay <=80 chars, and manual refresh must re-push status even when unchanged.
+        page.click("#home")
+        page.wait_for_timeout(2350)
+        assert page.evaluate("statusLog.length > 0 && statusLog.at(-1)[0] === '已连接'")
+        assert page.evaluate("statusLog.every(([,tip]) => tip.length <= 80)")
+        page.evaluate("target={title:'长'.repeat(90),agent:'Codex',sessionKey:'sess-99'}; connected=false")
+        page.click("#refresh")
+        page.wait_for_selector('[data-state="offline"]')
+        page.wait_for_function("() => statusLog.at(-1)?.[0] === '未连接'", timeout=3000)
+        page.evaluate("connected=true")
+        page.click("#refresh")
+        page.wait_for_selector('[data-state="ready"]')
+        assert page.evaluate("statusLog.at(-1)[0]") == "未连接"  # throttled inside 2.2s window
+        page.wait_for_function("() => statusLog.at(-1)?.[0] === '已连接'", timeout=3200)
+        assert page.evaluate("statusLog.at(-1)[1].length") == 80
+        page.wait_for_timeout(2350)
+        before = page.evaluate("statusLog.length")
+        page.click("#refresh")
+        page.wait_for_function(f"() => statusLog.length === {before + 1}", timeout=2000)
         assert not errors, errors
         browser.close()
-        print("PASS: 5 widths, selection, budget, callbacks, isolation, links, reuse, history, failure")
+        print("PASS: 5 widths, selection, budget, callbacks, isolation, links, reuse, history, failure, status sync")
 
 
 if __name__ == "__main__":

@@ -86,7 +86,7 @@
 | 项目 | 说明 |
 |---|---|
 | Mira 插件 ID | `huaisu17.baodating@mira` |
-| 当前版本 | `0.3.1` |
+| 当前版本 | `0.3.2` |
 | GitHub 仓库 | `https://github.com/huaisu17/baodating` |
 | 插件分类 | `data`（数据与调查） |
 | 入口位置 | Mira 右侧栏 › 应用 › 插件页面 › **包打听** |
