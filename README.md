@@ -10,6 +10,14 @@ The two background modes require desktop Mira (port from `MIRASIM_HOST_PORT`, de
 
 > **Works without Personal Plus.** Keep the default **Web only** (`仅网页`) mode to use all six research workflows using your session's web search. Personal Plus users can opt in to **Live Data** (`全网数据`) with selectable soft budget tiers (`0.10` / `0.30` / `1.00` credits).
 
+## Topic tracking in 0.9.0
+
+Select **＋追踪** beside a question or **追踪此主题** in a structured report. A saved report supplies the first comparison. Open **追踪** for manual reviews and 1, 7 or 30 day reminders. Each review uses Mira's default model in an independent session with web search only. It consumes model quota. Linked conversations, paid data, model overrides and Python scripts are excluded.
+
+Automatic review requires confirmation per topic and permits up to three automatic submissions. The panel checks while open and visible. Missed intervals produce at most one catch-up per topic. A manual review resets the next due date. Changing the interval returns to reminder mode. An unresolved run blocks the next submission. Stop an already submitted task from the task center.
+
+Comparisons use claim text and cited URLs. Inspect the original sources before interpreting a wording change as a change in facts. Copied Markdown includes both the comparison and the full report.
+
 ## Investigation strategies in 0.8.0
 
 Expand **调查策略** to apply one of 3 built-in presets or save up to 20 custom templates locally in plugin storage. Templates store only workflow pairing (`also`), priority channel (`priority`), report layout (`standard` / `brief` / `evidence`), public focus note (`focus`), time window, `publicEngine`, and counter-evidence flags — never topics, conversations, models, or paid settings. Applying a template always resets data access to Web only.
@@ -113,6 +121,8 @@ cd baodating
 node build.mjs                                                         # sync skills -> plugin.json & modes.js (Node 22+)
 node tests/contract.mjs                                                # manifest, isolation & URL validation tests
 node tests/service.mjs
+node tests/follow.mjs
+python -B tests/tracking.py
 node tests/ranking.mjs
 python -B -I -S tests/engine.py                                        # offline engine tests
 python tests/smoke.py                                                  # offline Playwright + Edge UI tests
@@ -126,7 +136,7 @@ python tests/smoke.py                                                  # offline
 | Field | Value |
 |---|---|
 | Plugin ID | `huaisu17.baodating@mira` |
-| Version | `0.8.0` |
+| Version | `0.9.0` |
 | Category | `data` |
 | Surfaces | `desktop`, `web` (`scope: session`) |
 | Declared and host-derived permissions | `session:read`, `session:activity`, `session:prompt`, `host:run`, `host:service` |

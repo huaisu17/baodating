@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 const modes = [
   [
     "recent",
@@ -107,6 +107,7 @@ ext.services=[{id:'research',mcp:'bdt-local',idleSec:1800,tools:[
  {name:'focus',title:'Identify the active session',titleZh:'识别正在查看的会话',writes:false},
  {name:'cancel',title:'Stop a research task',titleZh:'停止指定的后台调查',writes:true},
  {name:'queue',title:'Check the research queue',titleZh:'查看本机排队和执行状态',writes:false},
+ {name:'follow',title:'Review a saved topic',titleZh:'按追踪设置复查公开主题并加入队列',writes:true,timeoutSec:90},
  {name:'requeue',title:'Continue a waiting task',titleZh:'继续尚未启动的调查',writes:true},
  {name:'resume',title:'Recover a background task',titleZh:'恢复原任务的跟踪与回传（不重新调查）',writes:true,timeoutSec:900},
  {name:'run',title:'Queue a Mira investigation',titleZh:'加入后台队列，依次新建调查会话并在完成后归档',writes:true,timeoutSec:900}

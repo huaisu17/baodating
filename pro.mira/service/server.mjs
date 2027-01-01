@@ -1,5 +1,5 @@
 import { createInterface } from 'node:readline';
-import { probe, health, run, catalog, focus, cancel, resume, version, queue, requeue, shutdown } from './runner.mjs';
+import { probe, health, run, catalog, focus, cancel, resume, version, queue, requeue, shutdown, follow } from './runner.mjs';
 
 const fields={appId:{type:'string'},owner:{type:'string'}};
 const schema=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
@@ -9,6 +9,7 @@ const tools=[
   {name:'catalog',description:'Read model choices for an installed agent.',inputSchema:schema({...fields,agent:{type:'string'},offset:{type:'integer'}})},
   {name:'focus',description:'Match the current Mira tab to a visible session.',inputSchema:schema(fields)},
   {name:'queue',description:'Read live queue IDs for this user and plugin.',inputSchema:schema(fields)},
+  {name:'follow',description:'Review an explicitly saved topic, using only public web sources.',inputSchema:schema({...fields,id:{type:'string'},revision:{type:'string'},previous:{type:'string'},automatic:{type:'boolean'}})},
   {name:'requeue',description:'Continue a waiting, never started task on explicit request.',inputSchema:schema({...fields,id:{type:'string'}})},
   {name:'cancel',description:'Stop one active investigation by request ID.',inputSchema:schema({...fields,id:{type:'string'}})},
   {name:'resume',description:'Recover an existing investigation without launching another.',inputSchema:schema({...fields,id:{type:'string'}})},
@@ -31,7 +32,7 @@ async function handle({id,method,params={}}) {
     const report=message=>{
       if(progressToken!=null) send({method:'notifications/progress',params:{progressToken,progress:++progress,message}});
     };
-    const data=await ({probe,health,run,catalog,focus,cancel,resume,queue,requeue})[params.name](params.arguments,controller.signal,report);
+    const data=await ({probe,health,run,catalog,focus,cancel,resume,queue,requeue,follow})[params.name](params.arguments,controller.signal,report);
     send({id,result:{content:[{type:'text',text:JSON.stringify(data)}]}});
   } catch(e) {
     send({id,result:{isError:true,content:[{type:'text',text:e.message.slice(0,200)}]}});

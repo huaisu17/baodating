@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "pro.mira" / "ui"
-OUTPUT = ROOT.parent / "baodating-v8-checks"
+OUTPUT = ROOT.parent / "baodating-v9-checks"
 OUTPUT.mkdir(exist_ok=True)
 BRIDGE = """
 const data=window.mockData=new Map();
@@ -17,7 +17,7 @@ window.space={
   sessions:{watch:cb=>{window.signalActivity=cb;return ()=>{window.signalActivity=null}},
     list:async()=>({sessions:[{key:'example-src',title:'引用资料',agent:'Codex'},{key:'test-run',title:'后台',agent:'Codex',activity:window.activity}]})},
   service:{call:async(service,tool,args)=>{
-    if(tool==='probe') return {ready:true,version:window.hostVersion||'0.8.0'};
+    if(tool==='probe') return {ready:true,version:window.hostVersion||'0.9.0'};
     if(tool==='queue') return {ids:window.queueIds||[window.serviceJob?.id].filter(Boolean)};
     if(tool==='health') return {node:'22.1.0',python:'3.11.1',scripts:true,models:2,agents:1};
     if(tool==='catalog') return args.agent?{total:2,models:[{id:'a',label:'测试模型 A',efforts:['low','high']},{id:'b',label:'测试模型 B',efforts:[]}],defaultModel:'a'}:{agents:[{id:'codex',label:'Codex'}]};

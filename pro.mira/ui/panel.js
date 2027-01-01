@@ -172,6 +172,7 @@ function syncButtons(){
   $('useFocus').disabled=busy||!bridge;
   $('modelBox').inert=busy||!bridge;
   $('start').disabled=busy || !ready;
+  $('watchTopic').disabled=busy||!draftReady||!scope;
   $('suggest').disabled=busy || !ready || route==='independent';
   $('suggest').hidden=route==='independent';
   for(const b of $('routes').children) b.disabled=busy;
@@ -887,7 +888,7 @@ function historyPage(){
     for(const job of jobs){
       const row=el('div','','line taskRow');
       const entry=btn('',()=>openJob(job),'entry');
-      const state=el('small',(unread.has(job.id)?'新 · ':'')+job.label+' · '+
+      const state=el('small',(unread.has(job.id)?'新 · ':'')+(job.watchId?'追踪 · ':'')+job.label+' · '+
         (job.route==='linked'?'关联会话':job.route?'独立调查':'当前会话'),'taskState '+job.group);
       entry.append(state,el('strong',job.result?.title||job.topic||'从对话提取选题'),
         el('small',new Date(job.at).toLocaleString('zh-CN')+(job.budget?' · 预算 '+job.budget:'')));
@@ -1133,6 +1134,8 @@ function openJob(job) {
   const layout=job.strategy?.layout;
   const md=['# '+r.title,meta,job.topic];
   out.append(el('h1',r.title),el('small',meta),receipt(job));
+  const comparison=job.watchId?follows.compare(job,md):null;
+  const marker=out.lastChild;
   if(job.strategy) md.push('调查策略 · '+strategies.describe(job.strategy));
   if(layout==='evidence'&&r.pool) showPool(r.pool,md,job.strategy);
   out.append(el('div',r.summary,'card lead'));
@@ -1164,8 +1167,16 @@ function openJob(job) {
   md.push('## 局限与反例',r.limits,'## 数据使用（智能体估算）',r.usage);
   out.append(el('h3','局限与反例'),el('p',r.limits),el('h3','数据使用 · 智能体估算'),el('p',r.usage));
   if(r.pool&&layout!=='evidence') showPool(r.pool,md,job.strategy);
+  if(job.watchId&&job.baseline&&r.findings.length){
+    const full=el('details','','fullReport');
+    full.append(el('summary','展开本次完整报告'));
+    while(marker.nextSibling) full.append(marker.nextSibling);
+    out.append(full);
+  }
   const actions=el('div','','actions');
-  actions.append(btn('复制 Markdown',()=>copy(md.join('\n\n'))),btn('找反例',()=>reuse(job,true)),btn('再查一次',()=>reuse(job,false)),btn('查看历史',historyPage));
+  actions.append(btn('复制 Markdown',async()=>{if(comparison) await comparison;await copy(md.join('\n\n'))}),
+    job.watchId?btn('查看追踪',()=>follows.page()):btn('追踪此主题',()=>follows.save(job)),
+    btn('找反例',()=>reuse(job,true)),btn('再查一次',()=>reuse(job,false)),btn('查看历史',historyPage));
   out.append(actions);
 }
 function healthPanel(){
@@ -1201,6 +1212,7 @@ function healthPanel(){
 function helpPage() {
   show();
   out.append(el('h1','如何使用包打听'),healthPanel(),
+    el('p','在问题旁点「＋追踪」或在结构化报告中点「追踪此主题」。默认每 7 天提醒，自动复查需单独确认，使用 Mira 默认模型和仅网页模式。面板关闭时不启动调查。对比只检查结论文字和引用链接，不能直接判断事实反转。'),
     el('p','展开「调查策略」可套用模板，或先点一种主方法，再搭配另一种。可设置优先来源、公开调查重点、报告结构和反例偏好。优先来源只影响查找和排序，不增加平台权限。模板不保存问题、会话、模型或付费设置。调查重点会交给模型，请勿填写隐私信息。'),
     el('p','在「任务」里查看排队、执行和回传状态。独立调查与关联会话按顺序运行，关联回答在轮到执行时读取。当前会话直接发送。后台服务中断后，可继续尚未启动的排队任务，已启动的任务请先恢复原回执。完成提醒只在插件面板内显示。'),
     el('p','问题和引用条数按来源保存在插件存储中，最多保留最近 16 份。可点「清空草稿」删除当前草稿。请勿输入隐私信息。切换来源和复用报告时默认仅查网页。'),
@@ -1272,6 +1284,7 @@ $('refresh').onclick=()=>route==='current'?binding(true):connectBackground(true)
 selectRoute('independent');
 initDrafts();
 initTasks();
+follows.init();
 window.addEventListener('focus',()=>binding());
 document.addEventListener('visibilitychange',()=>binding());
 setInterval(()=>binding(),5000);

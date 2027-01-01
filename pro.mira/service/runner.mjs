@@ -6,6 +6,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { agentChoices, modelChoices, validateSelection } from './models.mjs';
 import { ResearchQueue } from './queue.mjs';
+import { reviewTopic } from './follow.mjs';
 const manifest=JSON.parse(await readFile(new URL('../../plugin.json',import.meta.url),'utf8'));
 export const version=manifest.version;
 const prompts=manifest.extensions['pro.mira'].contributes.apps[0].prompts;
@@ -349,6 +350,11 @@ function enqueue(args,signal,continuing){
   return scheduler.submit(lane(args),entry);
 }
 export const run=(args,signal)=>enqueue(args,signal,false);
+export async function follow(args,signal){
+  taskKey(args);
+  await probe(args);
+  return reviewTopic(args,desktop(args.appId),signal,id=>run({...args,id},signal));
+}
 export const requeue=(args,signal)=>enqueue(args,signal,true);
 export async function cancel(args){
   const key=taskKey(args);

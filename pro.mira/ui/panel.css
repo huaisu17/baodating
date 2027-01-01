@@ -120,6 +120,22 @@ select{padding:4px;background:var(--soft);font-weight:500}option{background:var(
 .receipt div,.destination button{display:block;text-align:left;margin-top:6px}
 .destination button{color:var(--accent);white-space:normal;overflow-wrap:anywhere}
 #history{white-space:nowrap}
+#following,#watchTopic{white-space:nowrap;flex:none}
+#watchTopic{margin-left:auto}
+#dueDot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.watchCard h3{margin:9px 0 4px}
+.watchCard .line strong,.changes h3,.fullReport>summary{color:var(--accent)}
+.watchCard .actions button:first-child{color:white;background:#146249}
+.watchCard .actions{margin-bottom:0}
+.watchCard .actions:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
+.watchCard .actions button{overflow-wrap:anywhere}
+.watchError{color:var(--warn)}
+.changes{border-left:3px solid var(--accent)}
+.changes strong,.changes small{display:block;margin:8px 0}
+.fullReport>summary{cursor:pointer;padding:9px 0;font-weight:600}
+@media(max-width:370px){#history .icon{display:none}header button:not(#home){padding:5px}header{gap:3px}}
+@media(max-width:329px){#home small{display:none}}
+@media(max-width:300px){header{padding-inline:7px}#home img{width:24px}#home strong{white-space:nowrap;font-size:14px}#draftRow{flex-wrap:wrap;gap:2px}}
 #strategyBox{background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px}
 #strategyBox summary{cursor:pointer;color:var(--sub)}
 #strategySummary{color:var(--accent);font-size:12px;margin-left:6px}

@@ -16,7 +16,7 @@ def run():
           Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.copied=t}}});
         """)
         page.goto((UI / "panel.html").as_uri())
-        page.fill("#topic", "不要存进模板的问题")
+        page.fill("#topic", "AI 会议记录工具有哪些常见的用户痛点？")
         page.click('[data-live="domestic"]')
         page.click("#strategyBox summary")
         assert page.is_disabled("#also")
@@ -29,6 +29,7 @@ def run():
         page.fill("#templateName", "产品口碑调研")
         page.click("#saveTemplate")
         page.wait_for_selector("#strategyFeedback:has-text('已保存')")
+        page.evaluate("window.scrollTo(0,0)")
         page.screenshot(path=OUTPUT / "strategy.png", full_page=True)
         for width in [254, 280, 350, 540]:
             page.set_viewport_size({"width": width, "height": 800})
@@ -70,6 +71,7 @@ def run():
         assert "匹配来源加 5 分" in page.inner_text(".evidence")
         page.get_by_text("复制 Markdown", exact=True).click()
         assert page.evaluate("copied.indexOf('证据明细')<copied.indexOf('仅用于展示布局')")
+        page.evaluate("window.scrollTo(0,0)")
         page.screenshot(path=OUTPUT / "evidence-first.png", full_page=True)
         page.get_by_text("再查一次", exact=True).click()
         assert page.input_value("#focusNote") == "只看一线团队反馈"
