@@ -1,62 +1,90 @@
-# 包打听 · Mira 调查助手
+# Baodating (包打听)
 
-在工作会话旁，打开右侧栏「应用 → 插件页面 → 包打听」。可以把入口固定在侧栏。若刚挂载的工具在旧会话中不可用，请新开一个工作会话。
+![Baodating / 包打听](pro.mira/assets/cover.png)
 
-**没有个人 Plus 也可以使用全部六种调查方式。** 保持默认的「仅网页」，使用当前工作会话的网页搜索能力。网页公开内容和平台直查覆盖范围不同，模型用量跟随当前会话。没有可用检索工具时，智能体应说明未能联网。
+**English** | [简体中文](./README.zh-CN.md)
 
-## 查看会话
+A session research assistant docked in the Mira right rail. Open it beside any Work Session, enter a publicly searchable question (or extract topic ideas from the current conversation), pick a research workflow and data scope, and receive a structured report with **primary source links, limitations, and counter-evidence** right back in the side panel.
 
-顶部状态栏显示插件绑定的工作会话。点会话名可展开查看完整标题及 Mira 提供的智能体和会话编号尾段。状态栏只反映绑定状态，不判断会员资格或联网权限。标题和会话编号不会随检索参数一起发出。
+> **Works without Personal Plus.** Keep the default **Web only** (`仅网页`) mode to use all six research workflows using your session's web search. Personal Plus users can opt in to **Live Data** (`全网数据`) with selectable soft budget tiers (`0.10` / `0.30` / `1.00` credits).
 
-- **已连接** 时可以发送。若标题缺失，使用可用的智能体名和编号尾段帮助区分会话。
-- **未连接** 时仍能编辑问题和看历史。先打开工作会话，点击状态栏右侧的刷新按钮。如仍未绑定，在目标工作会话旁重新打开包打听。
-- **已绑定** 但身份未知时请先在 Mira 内核对目标。Mira 未提供标识时，插件无法可靠识别切换。
+## Quick Start (4 Steps)
 
-面板可见时每 5 秒刷新一次，窗口重新获得焦点时也会检查。刷新只读取绑定信息，不会切换会话。发送前如检测到会话标识变化，插件会保留输入并停止本次提交。
+1. **Install & Open**: In Mira, open **Settings › Plugins › Mira Plugins**, search for **包打听** (`Baodating`, ID `huaisu17.baodating@mira`), and install it. Open or create a **Work Session**, then launch **Apps › Plugin Pages › 包打听** in the right rail (you can pin it to the rail).
+2. **Check the Session Bar**: A persistent status bar shows whether the panel is bound to your current session (`已连接` / `已绑定` / `未连接`). Click the title to inspect the full name, agent, and the last 8 characters of the session ID. It refreshes every 5 seconds, on window focus, and via the manual refresh button.
+3. **Choose a Workflow & Scope**:
+   - Type a question (up to 600 characters; keep it public — no secrets or private data) or click **从对话提取** to suggest 1–3 searchable topics from the conversation (no web calls; uses session model quota).
+   - Keep **智能选择** (auto) or pick one of the six workflows below, plus a time window (`不限时间`, `今天`, `近 7 天`, `近 30 天`, `近 90 天`, `近一年`).
+   - Stay on **仅网页** (default, no Plus required) or switch to **全网数据** with a `0.10` / `0.30` / `1.00` credit budget.
+4. **Review & Reuse**: Completed reports return via the `bdt_report` tool with a summary, up to 6 findings (1–3 `http(s)` source links each), limitations, and estimated data usage. Copy as Markdown, click **找反例** to prefill a counter-evidence follow-up, re-run, or browse cross-session history.
 
-## 发起调查
+## Standard vs. Personal Plus
 
-1. 写一个可公开检索的问题，或点「从对话提取」生成最多三个选题。选题会占用当前会话的模型额度。
-2. 保持智能选择，或指定近期动态、深度调查、真实口碑、竞品分析、痛点挖掘、事实核查中的一种。近期动态在未指定时间时预选近 30 天。可以调整时间范围。
-3. 默认只查网页。可切换到「全网数据」，选择 0.10、0.30 或 1.00 额度，然后点「开始调查」。任务发送到当前工作会话。
-4. 在结果中点击来源，复制 Markdown，或点「找反例」预填下一轮。再查默认回到仅网页，需要重新点击开始。
-5. 离开面板后可以从历史打开记录。等待中想结束调查，请在原会话停止。删除记录不会停止调查或删除原会话。
+| Feature | Standard (No Plus) | Personal Plus |
+|---|---|---|
+| All 6 research workflows + auto routing | ✅ (Web only) | ✅ |
+| Topic extraction from current session | ✅ (uses session model quota) | ✅ (uses session model quota) |
+| Session status bar & pre-send switch guard | ✅ | ✅ |
+| Source links, Markdown copy, counter-evidence, history | ✅ | ✅ |
+| Mira Live Data (`social_data_find` / `call`) | Depends on session access; falls back to web | ✅ Optional, billed per successful return |
 
-## 试用问题
+## Built-in Research Workflows (`skills/bdt-*/SKILL.md`)
 
-- 最近 30 天，开源会议转写工具有哪些影响中文使用者的变化？
-- 想在 Windows 上离线记笔记，Logseq 和 Obsidian 各有什么迁移限制？
-- 公开讨论里，大学生整理课程录音最常见的手工步骤有哪些？请优先找真实经历和反例。
+| Skill | Chinese Name | Focus |
+|---|---|---|
+| `bdt-recent` | 近期动态 | Track changes within a date window (defaults to 30 days), sorted chronologically, merging reposts and marking first publication dates. |
+| `bdt-deep` | 深度调查 | Split into two verifiable sub-questions plus a counter-hypothesis; prioritize primary docs, papers, and data; trace citations to origin. |
+| `bdt-reviews` | 真实口碑 | Gather recent hands-on, cancellation, and recommendation reports across communities while filtering duplicate promos and noting sample bias. |
+| `bdt-compare` | 竞品分析 | Align scenario, region, version, and billing period; verify official pricing/specs first; compare limits, cost, and migration friction side by side. |
+| `bdt-needs` | 痛点挖掘 | Search behavioral complaints and workarounds in issues, reviews, and forums; separate venting from paid demand; propose low-cost validation tests. |
+| `bdt-verify` | 事实核查 | Break claims into falsifiable statements, trace earliest source and corrections, search both sides, and rate support level with boundaries. |
 
-## 数据和权限
+## Screenshots
 
-仅声明 session:read、session:prompt。面板通过 Mira 原生会话发起任务，插件本身不连接外网，不收集 API Key，也不安装后台程序。模型和数据服务由当前 Mira 会话提供。请勿在问题里输入密钥、个人隐私或非公开资料。
+### 1. Session Binding, Topic Extraction & Offline Guard
 
-全网调查先让智能体用 social_data_find 查看端点和价格，再在所选预算内用 social_data_call 获取相关数据。如果不可用则改查网页。不同档位对应不同的固定提示。面板无法拦截智能体的每次调用，预算是提示约束，不能保证硬性限额。模型用量另计，请以 Mira 的账单为准。智能体应当区分一手来源、转载和反例，仍需自行核对重要结论。
+![Session binding, topic extraction and offline guard](pro.mira/assets/shot-1-guide.png)
 
-会话使用 bdt_report 工具按请求编号交回结果。若未收到回传，先看原会话中的答案或错误信息。历史包括选题、问题及报告，保存在 Mira 插件存储中，可跨会话查看。开发挂载与正式安装的插件标识不同，请提前复制需要保留的报告。
+### 2. Six Workflows & Budget Modes
 
-## 本地运行
+![Six workflows and budget modes](pro.mira/assets/shot-2-modes-budget.png)
 
-这是 Mira 插件，直接在浏览器访问 panel.html 只能看到界面。已生成 plugin.json 和页面资源，运行无需构建。开发挂载占用一个本机开发插件位置，重启失效时在项目上级目录执行以下命令。解压包请把末尾目录改为包含 plugin.json 的目录。
+### 3. Structured Report & Cross-Session History
+
+> Sample entries below use illustrative placeholder domains (`example.com` / `example.org`) to demonstrate layout.
+
+![Structured report and cross-session history](pro.mira/assets/shot-3-report-history.png)
+
+## Permissions & Safety Design
+
+- **`session:read`**: Reads bound session title, agent label, and key suffix for the status bar and pre-send switch detection. Never sent to external search services.
+- **`session:prompt`**: Only on explicit button click, sends one of the five fixed manifest prompt templates (`suggest`, `investigate0`, `investigate10`, `investigate30`, `investigate100`).
+- **No direct network, no API keys, no background daemon**: The panel itself runs inside Mira's sandbox. Model and search access come solely from your active Mira session.
+- **Per-request isolation & URL validation**: Random `bdt-<hex>` IDs prevent cross-session overwrites; `deliver` rejects unknown/duplicate IDs and non-`http(s)` or credential-bearing URLs.
+- **Soft budget constraint**: Each Live Data tier maps to its own fixed template instructing the agent to check prices with `social_data_find` first and stay within budget (max 8 calls), falling back to web search if unavailable or over budget. Because the panel cannot intercept individual agent tool calls, budgets are prompt-level soft limits; always refer to Mira's billing.
+- **UI & Theme**: Adapts to narrow right-rail widths and light/dark themes.
+
+## Local Development & Verification
 
 ```powershell
-rtk "$env:USERPROFILE\.mirasim\bin\mirasim-publish.exe" plugin dev .\baodating
+git clone https://github.com/huaisu17/baodating.git
+cd baodating
+
+node build.mjs                                                         # sync skills -> plugin.json & modes.js (Node 22+)
+node tests/contract.mjs                                                # manifest, isolation & URL validation tests
+python tests/smoke.py                                                  # offline Playwright + Edge UI tests
+& "$env:USERPROFILE\.mirasim\bin\mirasim-publish.exe" plugin check .   # validate manifest & dry-run pack UI
+& "$env:USERPROFILE\.mirasim\bin\mirasim-publish.exe" plugin dev .     # hot-mount locally in Mira
+& "$env:USERPROFILE\.mirasim\bin\mirasim-publish.exe" plugin dev --off # unmount dev plugin
 ```
 
-取消当前开发挂载
+## Metadata
 
-```powershell
-rtk "$env:USERPROFILE\.mirasim\bin\mirasim-publish.exe" plugin dev --off
-```
-
-## 维护与测试
-
-六个 bdt-* 目录存放独立的原创 Markdown 调查方法。近期动态借鉴 last30days 的时间窗口思路，不依赖第三方脚本。修改各 SKILL.md 一级标题后的第一段，再运行构建脚本，将方法同步到 Mira 要求的固定会话模板。构建和合约测试使用 Node 22+。界面测试使用 Python Playwright 与本机 Edge，不联网。
-
-```powershell
-rtk node baodating/build.mjs
-rtk node baodating/tests/contract.mjs
-rtk python baodating/tests/smoke.py
-rtk "$env:USERPROFILE\.mirasim\bin\mirasim-publish.exe" plugin check .\baodating
-```
+| Field | Value |
+|---|---|
+| Plugin ID | `huaisu17.baodating@mira` |
+| Version | `0.1.2` |
+| Category | `data` |
+| Surfaces | `desktop`, `web` (`scope: session`) |
+| Permissions | `session:read`, `session:prompt` |
+| License | [MIT](./LICENSE) |
