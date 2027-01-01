@@ -4,16 +4,29 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "pro.mira" / "ui"
-OUTPUT = ROOT.parent / "baodating-v3-checks"
+OUTPUT = ROOT.parent / "baodating-v8-checks"
 OUTPUT.mkdir(exist_ok=True)
 BRIDGE = """
-const data=new Map();
+const data=window.mockData=new Map();
 window.calls=[];
 window.connected=true;
 window.target={title:'AI 调研工具的使用反馈',agent:'Codex',sessionKey:'session-test-01234567'};
 window.statusLog=[];
 window.space={
-  me:async()=>({app:{id:'plugin:baodating-dev-v2@dev'}}),
+  me:async()=>({id:'viewer-test',app:{id:'plugin:baodating-dev-v2@dev'}}),
+  sessions:{watch:cb=>{window.signalActivity=cb;return ()=>{window.signalActivity=null}},
+    list:async()=>({sessions:[{key:'example-src',title:'引用资料',agent:'Codex'},{key:'test-run',title:'后台',agent:'Codex',activity:window.activity}]})},
+  service:{call:async(service,tool,args)=>{
+    if(tool==='probe') return {ready:true,version:window.hostVersion||'0.8.0'};
+    if(tool==='queue') return {ids:window.queueIds||[window.serviceJob?.id].filter(Boolean)};
+    if(tool==='health') return {node:'22.1.0',python:'3.11.1',scripts:true,models:2,agents:1};
+    if(tool==='catalog') return args.agent?{total:2,models:[{id:'a',label:'测试模型 A',efforts:['low','high']},{id:'b',label:'测试模型 B',efforts:[]}],defaultModel:'a'}:{agents:[{id:'codex',label:'Codex'}]};
+    if(tool==='focus') return {key:window.currentKey||'example-src'};
+    if(tool==='cancel') {window.cancelled=args.id;return {requested:true}}
+    window.serviceJob=data.get('job.'+args.id);
+    data.set('run.'+args.id,{phase:'running',sessionKey:'test-run'});
+    return {phase:'running'};
+  }},
   fn:async(name,args)=>{if(name==='importReply') return importReply(args,{space}); throw Error(name)},
   storage:{
     get:async k=>({value:data.get(k)}),set:async(k,v)=>data.set(k,v),
@@ -43,6 +56,54 @@ def run():
         page.add_init_script(BRIDGE)
         page.goto((UI / "panel.html").as_uri())
         page.wait_for_load_state("networkidle")
+        page.evaluate("connected=false")
+        assert page.is_enabled("#start")
+        assert page.is_hidden("#suggest")
+        page.fill("#topic","近 30 天，AI 会议记录工具的用户最常抱怨什么？")
+        page.locator("#topic").blur()
+        page.screenshot(path=OUTPUT / "independent.png", full_page=True)
+        page.click("#modelBox summary")
+        page.select_option("#agentChoice","codex")
+        page.select_option("#modelChoice","b")
+        assert page.is_disabled("#effortChoice")
+        page.select_option("#modelChoice","a")
+        page.select_option("#effortChoice","high")
+        page.screenshot(path=OUTPUT / "models.png",full_page=True)
+        page.click("#modelBox summary")
+        page.click("#start")
+        page.wait_for_selector(".stop")
+        assert page.evaluate("serviceJob.route === 'independent' && !serviceJob.sourceKey && !calls.length")
+        assert page.evaluate("serviceJob.selection.model==='a' && serviceJob.selection.effort==='high'")
+        page.evaluate("window.activity='search'; signalActivity()")
+        page.wait_for_selector('.runState:has-text("正在检索资料")')
+        page.screenshot(path=OUTPUT / "progress.png",full_page=True)
+        page.click(".stop")
+        assert page.evaluate("cancelled===serviceJob.id")
+        assert page.evaluate("space.storage.get('cancel.'+serviceJob.id).then(r=>r.value)")
+        page.click('[data-route="linked"]')
+        assert page.evaluate("signalActivity===null")
+        page.wait_for_function("document.getElementById('sourceKey').value==='example-src'")
+        assert "高" in page.locator("#modelSummary").inner_text()
+        page.select_option("#sourceKey","example-src")
+        page.wait_for_timeout(250)
+        page.screenshot(path=OUTPUT / "linked.png", full_page=True)
+        page.select_option("#sourceKey","test-run")
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
+        assert page.input_value("#sourceKey") == "test-run"
+        page.click("#useFocus")
+        assert page.input_value("#sourceKey") == "example-src"
+        page.click("#suggest")
+        page.wait_for_selector(".stop")
+        assert page.evaluate("serviceJob.sourceKey==='example-src' && serviceJob.depth===1 && !calls.length")
+        page.click("#home")
+        page.click("#modelBox summary")
+        page.click("#resetModels")
+        assert page.locator("#modelSummary").inner_text() == "跟随 Mira 默认"
+        assert page.is_hidden("#modelChoices")
+        page.evaluate("async()=>{for(const k of await space.storage.keys()) await space.storage.remove(k); connected=true}")
+        page.click('[data-route="current"]')
+        page.fill("#topic","")
+        page.wait_for_selector('[data-state="ready"]')
         assert page.locator("#sessionTitle").inner_text() == "AI 调研工具的使用反馈"
         assert "无需个人 Plus" in page.locator("#cost").inner_text()
         page.screenshot(path=OUTPUT / "home.png", full_page=True)
@@ -68,7 +129,8 @@ def run():
         page.wait_for_selector("#feedback:has-text('会话已切换')")
         assert not page.evaluate("calls.length")
         assert page.locator("#sessionTitle").inner_text() == "会议记录工具选型"
-        assert page.input_value("#topic") == "测试问题"
+        assert page.input_value("#topic") == ""
+        assert page.evaluate("mockData.get('drafts.v6').items.some(([k,v])=>k==='current:session-test-01234567'&&v.topic==='测试问题')")
         page.fill("#topic","")
         page.click("#start")
         assert not page.evaluate("calls.length")
@@ -127,7 +189,7 @@ def run():
         page.evaluate("() => { space.session.send=async()=>{throw Error('blocked')} }")
         page.click("#start")
         assert "blocked" in page.locator("#feedback").inner_text()
-        assert page.evaluate("space.storage.keys().then(k=>k.length)") == 2
+        assert page.evaluate("space.storage.keys().then(k=>k.filter(s=>s.startsWith('job.')).length)") == 2
         page.evaluate("() => { space.session.info=async()=>{throw Error('missing')} }")
         page.click("#refresh")
         page.wait_for_selector('[data-state="unknown"]')
@@ -156,7 +218,7 @@ def run():
         assert page.evaluate("window.opened") == "https://example.org/test"
         assert page.evaluate("calls.length") == count
         page.click("#history")
-        page.locator(".entry").filter(has_text="会话导入").click()
+        page.locator(".entry").filter(has_text="原文导入").click()
         assert "会话结论" in page.locator("#other").inner_text()
         # Status bar convergence: rapid offline->online switch within 2.2s must flush final state,
         # tooltip must stay <=80 chars, and manual refresh must re-push status even when unchanged.

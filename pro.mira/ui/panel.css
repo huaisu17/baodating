@@ -96,5 +96,60 @@ select{padding:4px;background:var(--soft);font-weight:500}option{background:var(
 @media(max-width:360px){.segments svg{display:none}.segments button{font-size:12px}}
 #sources [aria-pressed=true]{color:white;background:#146249}
 #sources button{transition:none}
+#routes,#contextPicker{max-width:508px;margin:0 auto 10px}
+#routes{width:calc(100% - 32px)}
+#routes button{font-size:13px;flex:1}
+#routes [aria-pressed=true]{color:white;background:#146249}
+#contextPicker{width:calc(100% - 32px);background:var(--card);padding:10px 12px;border:1px solid var(--edge);border-radius:12px}
+#sourceKey{width:100%;margin-bottom:7px;overflow:hidden;text-overflow:ellipsis}
+#contextPicker p{margin-top:6px}
+#contextPicker label{margin:0;font-size:12px}
+#other .stop{color:var(--warn);margin:10px 0}
+#other .runState{padding:10px 12px;border-radius:9px;background:var(--tint);color:var(--accent)}
+#modelBox{background:var(--card);border:1px solid var(--edge);border-radius:12px;margin:0 0 12px;padding:9px 12px;font-size:12px}
+#modelBox summary{cursor:pointer;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modelSummary{color:var(--accent);margin-left:10px;font-weight:600}
+#modelBox .line{margin-top:9px}
+#modelBox select{flex:1;max-width:72%;text-overflow:ellipsis;background:var(--soft);color:var(--ink);padding:6px}
+#modelBox label,#modelBox button,#useFocus{white-space:nowrap;margin:0}
+#modelHelp{display:block;margin-top:8px}
+#draftRow{margin-top:4px;font-size:12px}
+#clearDraft{flex-shrink:0}
+.receipt,.destination{overflow-wrap:anywhere;margin:10px 0;padding:10px 12px;background:var(--soft);border-radius:10px;font-size:12px}
+.receipt summary{color:var(--accent);cursor:pointer;font-weight:600}
+.receipt div,.destination button{display:block;text-align:left;margin-top:6px}
+.destination button{color:var(--accent);white-space:normal;overflow-wrap:anywhere}
+#history{white-space:nowrap}
+#strategyBox{background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px}
+#strategyBox summary{cursor:pointer;color:var(--sub)}
+#strategySummary{color:var(--accent);font-size:12px;margin-left:6px}
+#strategyBox .line,#strategyBox>label{margin-top:10px}
+#strategyBox>label,#strategyBox small{display:block}
+#strategyBox select{max-width:63%;text-overflow:ellipsis;padding:6px;flex:1}
+#strategyBox small{margin-top:5px}
+#strategyBox input[type=text],#focusNote{font:inherit;background:var(--soft);border:1px solid var(--edge);border-radius:8px;padding:8px;min-width:0;color:var(--ink)}
+#templateName{flex:1}
+#focusNote{height:76px;margin-top:5px}
+#strategyBox button{flex:none}
+#strategyBox #strategyFeedback,#strategyBox #deleteTemplate{color:var(--warn)}
+#strategyBox #strategyFeedback:empty{display:none}
+.briefSources summary{cursor:pointer;color:var(--accent);font-size:12px}
+#taskCount{border-radius:12px;padding:0 5px;background:var(--accent);color:var(--paper);font-size:11px}
+#taskNews{background:var(--tint);padding:7px 10px;border-radius:11px;margin-bottom:10px;color:var(--accent);font-size:13px}
+#taskLink{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dismissNews{flex:none;width:25px;font-size:17px}
+.taskFilters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}
+.taskFilters button{font-size:12px}
+.taskRow .text{flex:none}
+.taskRow .entry{min-width:0}
+.taskRow .entry strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:600}
+.entry .taskState{margin:0 0 4px;color:var(--accent)}
+.entry .review{color:var(--warn)}
+.entry .closed{color:var(--sub)}
+@media(max-width:320px){header{gap:2px}#home{gap:4px}#history .icon{display:none}.taskFilters button{font-size:11px}}
+#filterModels{display:block;width:100%;box-sizing:border-box;margin:9px 0 4px;background:var(--paper);border:1px solid var(--edge);border-radius:8px;font:inherit;padding:7px;color:var(--ink)}
+#focusLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#contextPicker .line:first-child{margin:0 0 7px}
+.progressTrack{width:100%;height:6px;accent-color:var(--accent)}
 
 

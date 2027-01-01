@@ -9,9 +9,10 @@ function source(s) {
 function execution(job,a) {
   const known=['recent','deep','reviews','compare','needs','verify'];
   const methods=[...new Set(list(a.methods,2))];
-  if (!methods.length || methods.some(id=>!known.includes(id)) ||
-      (job.mode!=='auto' && (methods.length!==1 || methods[0]!==job.mode))) {
-    throw Error('请用 methods 数组回传实际方法编号，手选模式必须与请求一致');
+  const expected=[job.mode,job.strategy?.also].filter(Boolean);
+  if (!methods.length || methods.length!==a.methods.length || methods.some(id=>!known.includes(id)) ||
+      (job.mode!=='auto' && (methods.length!==expected.length || expected.some(id=>!methods.includes(id))))) {
+    throw Error('请用 methods 数组回传实际方法编号，手选方法须完整匹配 '+expected.join('、'));
   }
   if (!methods.includes('recent')) return {methods};
   if (!job.publicEngine) return {methods,fallback:'本次未启用公开源脚本'};
@@ -152,9 +153,11 @@ function rankRows(rows,job,calls) {
     byUrl.set(v.url,{v,base,interest});
   }
   for(const {v,interest} of byUrl.values()) maxima.set(v.src,Math.max(maxima.get(v.src)||0,interest));
-  const ordered=[...byUrl.values()].map(({v,base,interest})=>({
-    ...v,score:Math.round(100*(base+0.1*interest/(maxima.get(v.src)||1)))
-  })).sort((a,b)=>b.score-a.score || b.date.localeCompare(a.date));
+  const priority=job.strategy?.priority;
+  const ordered=[...byUrl.values()].map(({v,base,interest})=>{
+    const score=base+0.1*interest/(maxima.get(v.src)||1);
+    return {...v,score:Math.round(priority?95*score+(v.src===priority?5:0):100*score)};
+  }).sort((a,b)=>b.score-a.score || b.date.localeCompare(a.date));
   const groups=[];
   for (const row of ordered) {
     const answer=row.src==='zhihu' && row.url.includes('/answer/');
@@ -183,6 +186,11 @@ async function pending(a,ctx){
   const raw=await storage.get(key);
   const job=raw?.value ?? raw;
   if (!job || job.id!==a.id || job.result) throw Error('请求不在等待中，请直接在会话展示结果');
+  if(job.route){
+    const state=await storage.get('run.'+a.id);
+    if((state?.value??state)?.phase==='queued') throw Error('任务仍在排队，暂不接收回传');
+    if(['stopping','cancelled'].includes((state?.value??state)?.phase)) throw Error('任务已请求停止，不再接收回传');
+  }
   return {job,key,storage};
 }
 export async function rankEvidence(a,ctx) {

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bdt-local": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/pro.mira/service/server.mjs"]
+    }
+  }
+}

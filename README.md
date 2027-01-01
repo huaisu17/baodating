@@ -4,9 +4,29 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-A session research assistant docked in the Mira right rail. Open it beside any Work Session, enter a publicly searchable question (or extract topic ideas from the current conversation), pick a research workflow and data scope, and receive a structured report with **primary source links, limitations, and counter-evidence** right back in the side panel.
+Baodating runs research from Mira's right rail. The default mode starts a dedicated session with the host's default agent in ~/Baodating-Research. The session uses model quota and a concurrency slot and is archived on completion. Linked mode includes excerpts from the last 1, 3 or 5 completed answers in a selected conversation (up to 3000 characters total). These excerpts go to the model and can remain in the archived transcript. Only current-session mode sends work to your active conversation.
+
+The two background modes require desktop Mira on port 4970, the same local user, a compatible host-managed service and Node.js 20+ on PATH. Cancel in the waiting view. After 12 minutes the service requests a stop. If the host loses contact, check Mira before resubmitting.
 
 > **Works without Personal Plus.** Keep the default **Web only** (`仅网页`) mode to use all six research workflows using your session's web search. Personal Plus users can opt in to **Live Data** (`全网数据`) with selectable soft budget tiers (`0.10` / `0.30` / `1.00` credits).
+
+## Task center in 0.7.0
+
+Open 任务 to see active investigations, failures, results and stopped jobs. Independent and linked requests share one local FIFO queue per user and plugin instance. Current-session requests go directly to Mira. Each submitted job retains its model, source and data budget. The worker reads the selected conversation's latest completed answers when it starts the job. Each job has its own budget and model usage.
+
+Cancel a waiting item to remove it before launch. Completed reports appear in the panel, including unread reports when you reopen it. The service must stay running to advance the queue. After an interruption or an uncertain launch, inspect Mira before explicitly continuing any waiting job. 恢复原任务 only looks up an existing receipt. 编辑后重试 opens the form with Web only selected and requires a new submission.
+
+## Drafts and execution details
+
+The panel keeps up to 16 drafts in Mira plugin storage, separated by mode and conversation ID. Drafts contain questions and answer-count preferences. Without a stable ID, the current draft is discarded when switching away. Use 清空草稿 to clear the active draft. Switching sources and reusing a report reset data access to Web only. Cross-session reuse asks for a destination before filling the editor.
+
+Check 仅下次后台任务使用 to override the model and effort for one background submission, including topic extraction. Open 执行详情 to compare the request with the actual receipt. Missing details remain marked as unavailable. Open Help and select 检查后台环境 to inspect local dependencies without reading conversations or launching a model.
+
+## Model selection and recovery
+
+Open **模型与思考** in independent or linked mode. Choose an installed agent, search its model catalog, and select a supported reasoning effort. The plugin saves this choice per user and validates it before launch. Select Mira defaults to clear the override. The catalog describes options, while authorization and quota determine access. In linked mode, confirm the suggested source before sending. Switching windows leaves the selected source unchanged until you switch explicitly.
+
+Mira CLI watch tracks the separate session. The visible panel uses session activity and storage events to display progress. A stop request targets the accepted session and task. **恢复原任务** reattaches using Mira's original prompt receipt without submitting again. If the host no longer recognizes the receipt, inspect Mira before starting another investigation.
 
 ## Callback recovery in 0.3.1
 
@@ -26,8 +46,8 @@ This release embeds selected MIT-licensed [last30days v5.1.2](https://github.com
 
 ## Quick Start (4 Steps)
 
-1. **Install & Open**: In Mira, open **Settings › Plugins › Mira Plugins**, search for **包打听** (`Baodating`, ID `huaisu17.baodating@mira`), and install it. Open or create a **Work Session**, then launch **Apps › Plugin Pages › 包打听** in the right rail (you can pin it to the rail).
-2. **Check the Session Bar**: A persistent status bar shows whether the panel is bound to your current session (`已连接` / `已绑定` / `未连接`). Click the title to inspect the full name, agent, and the last 8 characters of the session ID. It refreshes every 5 seconds, on window focus, and via the manual refresh button.
+1. Open **Apps › Plugin Pages › 包打听** in the right rail.
+2. Select independent, linked, or current-session execution. The status bar shows the service or the bound conversation.
 3. **Choose a Workflow & Scope**:
    - Type a question (up to 600 characters; keep it public — no secrets or private data) or click **从对话提取** to suggest 1–3 searchable topics from the conversation (no web calls; uses session model quota).
    - Keep **智能选择** (auto) or pick one of the six workflows below, plus a time window (`不限时间`, `今天`, `近 7 天`, `近 30 天`, `近 90 天`, `近一年`).
@@ -73,9 +93,9 @@ This release embeds selected MIT-licensed [last30days v5.1.2](https://github.com
 
 ## Permissions & Safety Design
 
-- **`session:read`**: Reads bound session title, agent label, and key suffix for the status bar and pre-send switch detection. Never sent to external search services.
+- `session:read` supplies the session picker and current-session status.
 - **`session:prompt`**: Only on explicit button click, sends one of the six fixed manifest prompt templates (`suggest`, `domestic34`, `investigate0`, `investigate10`, `investigate30`, `investigate100`).
-- **No direct network, no API keys, no background daemon**: The panel itself runs inside Mira's sandbox. The session controls model and search access. Its optional Python script makes the public requests described above.
+- `host:service` lets Mira start a local Node.js process on demand. It uses Mira CLI to read explicitly selected replies, create, track, stop and archive research sessions, and store their results.
 - **Per-request isolation & URL validation**: Random `bdt-<hex>` IDs prevent cross-session overwrites; `deliver` rejects unknown/duplicate IDs and non-`http(s)` or credential-bearing URLs.
 - **Soft budget constraint**: Each Live Data tier maps to its own fixed template instructing the agent to check prices with `social_data_find` first and stay within budget (max 8 calls), falling back to web search if unavailable or over budget. Because the panel cannot intercept individual agent tool calls, budgets are prompt-level soft limits; always refer to Mira's billing.
 - **UI & Theme**: Adapts to narrow right-rail widths and light/dark themes.
@@ -88,6 +108,7 @@ cd baodating
 
 node build.mjs                                                         # sync skills -> plugin.json & modes.js (Node 22+)
 node tests/contract.mjs                                                # manifest, isolation & URL validation tests
+node tests/service.mjs
 node tests/ranking.mjs
 python -B -I -S tests/engine.py                                        # offline engine tests
 python tests/smoke.py                                                  # offline Playwright + Edge UI tests
@@ -101,8 +122,8 @@ python tests/smoke.py                                                  # offline
 | Field | Value |
 |---|---|
 | Plugin ID | `huaisu17.baodating@mira` |
-| Version | `0.3.2` |
+| Version | `0.7.0` |
 | Category | `data` |
 | Surfaces | `desktop`, `web` (`scope: session`) |
-| Permissions | `session:read`, `session:prompt` |
+| Declared and host-derived permissions | `session:read`, `session:activity`, `session:prompt`, `host:run`, `host:service` |
 | License | [MIT](./LICENSE) |
