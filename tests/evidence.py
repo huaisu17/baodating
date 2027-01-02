@@ -7,20 +7,20 @@ SAMPLE = """
 async () => {
   const id='bdt-evidence110', key='job.'+id;
   mockData.set(key,{id,owner:'viewer-test',kind:'investigate',mode:'reviews',version:3,
-    at:Date.parse('2027-01-01T16:00:00Z'),days:30,topic:'会议记录工具的发言人识别效果如何？',
+    at:Date.parse('2027-01-01T16:00:00Z'),days:30,topic:'这个 AI 工具，真的值得付费吗？',
     sourceKey:'private-key',sourceTitle:'不应复制的会话',selection:{model:'private-model'}});
   const pool=await rankEvidence({id,calls:[],rows:[
-    {title:'多人会议试用记录',url:'https://example.org/trial',sourceType:'experience',
-     note:'三人轮流发言时，记录能正确区分每位发言人。',date:'2027-01-02'},
-    {title:'重叠语音测试报告',url:'https://example.net/test',sourceType:'paper',
-     note:'两人同时发言时，部分句子被归到同一人名下。',date:'2026-12-27'}
+    {title:'长期用户使用记录',url:'https://example.org/trial',sourceType:'experience',
+     note:'高频任务用户反馈，订阅后每周能省下数小时。',date:'2027-01-02'},
+    {title:'订阅成本对比测评',url:'https://example.net/test',sourceType:'paper',
+     note:'低频场景下，免费开源方案已覆盖多数需求。',date:'2026-12-27'}
   ]},{space});
   const ref=kind=>pool.ranked.find(s=>s.sourceType===kind).ref;
   const a=ref('experience'),b=ref('paper');
-  await deliver({id,methods:['reviews'],title:'多人会议，谁说了什么？',
-    summary:'轮流发言时识别较准。遇到抢话，建议回听录音再分派待办。',
-    findings:[{claim:'发言人识别在多人讨论中表现稳定',refs:[a,b],supportRefs:[a],counterRefs:[b]}],
-    limits:'仅为演示样本，未测试实际产品。',usage:'离线演示，无数据费用。'},{space});
+  await deliver({id,methods:['reviews'],title:'这个工具值得付费吗？',
+    summary:'高频使用省时明显；低频场景建议先试免费替代。',
+    findings:[{claim:'付费版在高频工作流中省时明显',refs:[a,b],supportRefs:[a],counterRefs:[b]}],
+    limits:'仅为演示样本，未评估具体产品。',usage:'离线演示，无数据费用。'},{space});
 }
 """
 

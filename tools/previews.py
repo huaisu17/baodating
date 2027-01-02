@@ -72,8 +72,8 @@ with sync_playwright() as p:
     aside{{display:grid;place-items:center;background:linear-gradient(158deg,#e1efdf 0 58%,#b0d1bb 58% 74%,#5b9980 74%)}}
     aside img{{width:515px;border-radius:17px;box-shadow:0 18px 52px #12352838}}
     </style><main><header><img src="{uri((UI/'icon.png').read_bytes())}">包打听　/　证据报告</header>
-    <h1>多人讨论时，<br>能分清发言人吗？</h1>
-    <article><b>普通对话 · 简答示例</b><p>通常可以区分。多人同时说话时容易出错，建议会后核对。</p></article>
+    <h1>这个 AI 工具，<br>真的值得付费吗？</h1>
+    <article><b>普通对话 · 简答示例</b><p>整体口碑还不错，功能也比较实用，具体看你的使用频率和预算。</p></article>
     <h2>包打听报告里，还能看到</h2>
     <div class=feature><b>01</b>哪些材料支持结论，哪些提出质疑</div>
     <div class=feature><b>02</b>每个编号对应的原文、日期与来源类型</div>
