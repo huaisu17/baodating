@@ -4,12 +4,13 @@ import json
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from l30 import dedupe, devto, fusion, hackernews, schema, signals
+from l30 import dedupe, devto, fusion, hackernews, http, schema, signals
+import updates
 
 VERSION = 'last30days/5.1.2'
 SOURCES = ('hackernews', 'devto')
@@ -20,6 +21,10 @@ MAX_ROWS = 60
 def collect(source, query, start, end):
     """Never convert an upstream error to a successful zero-hit search."""
     try:
+        if source in updates.http.GITHUB:
+            return updates.github(query, source), 'ok'
+        if source == 'rss':
+            return updates.rss(query), 'ok'
         if source == 'hackernews':
             payload = hackernews.search_hackernews(query, start, end, 'quick')
             rows = hackernews.parse_hackernews_response(payload, query)
@@ -62,32 +67,54 @@ def normalize(row, source, start, end):
         metadata={'discussion':text(row.get('hn_url'),180)})
 
 
-def run(queries, days=30, *, today=None, extra=None, fetch=collect):
+def run(queries, days=30, *, today=None, extra=None, fetch=collect, repo='', feed=''):
     queries = list(dict.fromkeys(q.strip() for q in queries))
     if not 1 <= len(queries) <= 3 or not all(PUBLIC.fullmatch(q) and re.search(r'\w',q) for q in queries):
         raise ValueError('Use 1 to 3 short public keywords')
     if not 1 <= days <= 365:
         raise ValueError('Window must be between 1 and 365 days')
-    until = today or date.today()
+    if repo:
+        http.github_url(repo, 'issues')
+    if feed and feed not in http.FEEDS:
+        raise ValueError('Unsupported official feed')
+    if extra is not None and (repo or feed):
+        raise ValueError('Offline data cannot be combined with online sources')
+    until = today or datetime.now(updates.UTC8).date()
     start, end = (until-timedelta(days=days-1)).isoformat(), until.isoformat()
     streams, audit, units = {}, [], []
     if extra is None:
-        tasks = [(i,source,q) for i,q in enumerate(queries) for source in SOURCES]
+        requests = [(q,SOURCES) for q in queries]
+        if repo:
+            requests.append((repo,tuple(http.GITHUB)))
+        if feed:
+            requests.append((feed,('rss',)))
+        tasks = [(i,source,q) for i,(q,sources) in enumerate(requests) for source in sources]
         with ThreadPoolExecutor(max_workers=4) as pool:
             results = [pool.submit(fetch,source,q,start,end) for _,source,q in tasks]
         batches = [(i,src,*result.result()) for (i,src,_),result in zip(tasks,results)]
     else:
         if not isinstance(extra,list) or len(extra)>MAX_ROWS:
             raise ValueError('Expected a JSON array of at most 60 rows')
+        requests = [(q,('web',)) for q in queries]
         batches = [(i,'web',extra,'ok') for i in range(len(queries))]
-    for i,q in enumerate(queries):
-        units.append(schema.SubQuery(f'q{i}',q,q,list(SOURCES) if extra is None else ['web']))
+    for i,(q,sources) in enumerate(requests):
+        units.append(schema.SubQuery(f'q{i}',q,q,list(sources)))
     for i,src,rows,state in batches:
+        query = requests[i][0]
         items = [v for row in rows[:MAX_ROWS] if (v:=normalize(row,src,start,end))]
-        ordered = signals.annotate_stream(items, queries[i], 'strict_recent', end, days)
-        kept = dedupe.dedupe_items([x for x in ordered if x.local_relevance > 0])
+        ordered = signals.annotate_stream(items, query, 'strict_recent', end, days)
+        relevant = [x for x in ordered if x.local_relevance > 0]
+        # Two versions of a product often have almost identical release notes.
+        # Distinct canonical release/issue URLs identify separate events.
+        if src in ('releases','issues','rss'):
+            by_url = {}
+            for item in relevant:
+                by_url.setdefault(item.url, item)
+            kept = list(by_url.values())
+        else:
+            kept = dedupe.dedupe_items(relevant)
         streams[(units[i].label,src)] = kept
-        audit.append(dict(query=queries[i],source=src,status=state,received=len(rows),
+        audit.append(dict(query=query,source=src,status=state,received=len(rows),
                           in_window=len(items),kept=len(kept)))
     plan=schema.QueryPlan('research','strict_recent','topic',queries[0],units,{})
     fused=fusion.weighted_rrf(streams,plan,pool_limit=24,range_from=start,range_to=end)
@@ -105,6 +132,8 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--query',action='append',required=True)
     parser.add_argument('--days',type=int,default=30)
+    parser.add_argument('--repo',default='',help='Public GitHub owner/repository')
+    parser.add_argument('--feed',choices=tuple(http.FEEDS),default='')
     parser.add_argument('--offline',action='store_true',help='Rank JSON rows from stdin without network')
     args=parser.parse_args()
     try:
@@ -117,7 +146,7 @@ def main():
                 raise ValueError('Expected a JSON list')
         else:
             data=None
-        result=run(args.query,args.days,extra=data)
+        result=run(args.query,args.days,extra=data,repo=args.repo,feed=args.feed)
     except ValueError as exc:
         parser.error(str(exc))
     sys.stdout.buffer.write((json.dumps(result,ensure_ascii=False)+'\n').encode('utf8'))

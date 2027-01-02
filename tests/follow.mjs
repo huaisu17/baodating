@@ -15,6 +15,22 @@ assert.equal(diff.fresh[0].claim,'增加了免费版');
 assert.equal(diff.missing,1);
 assert.equal(diff.links.length,1);
 assert.equal(reportDelta(after,after).fresh.length,0);
+assert.equal(reportDelta(after,after).unchanged,true);
+assert.equal(reportDelta([],[]).unchanged,false);
+assert.equal(reportDelta(before.slice(0,1),after.slice(0,1)).unchanged,true);
+assert.equal(diff.removed.length,1);
+assert.equal(diff.changed[0].flags[0],'数字变化');
+const negative=reportDelta([item('可以使用','x')],[item('不可以使用','x')]);
+assert.equal(negative.changed[0].flags[0],'否定表述变化');
+const role=stance=>({claim:'主张',sources:[{url:'https://example.org',stance}]});
+const flip=reportDelta([role('support')],[role('counter')]);
+assert.equal(flip.unchanged,false);
+assert.match(flip.evidence[0].label,/立场变化/);
+const swap=reportDelta([item('甲','a'),item('乙','b')],[item('甲','b'),item('乙','a')]);
+assert.equal(swap.evidence.length,2);
+assert.equal(swap.unchanged,false);
+const pair={claim:'两个来源',sources:[...before[0].sources,...before[1].sources]};
+assert.equal(reportDelta([before[0],pair],[{...pair,claim:'改写'}]).changed[0].before,pair);
 
 const day=86400000,origin=Date.now(),id='bdt-12345678901234567890';
 const plan={id,owner:'user',revision:'r1',interval:7,changed:origin,auto:false,

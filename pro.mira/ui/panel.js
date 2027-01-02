@@ -491,6 +491,16 @@ async function submit(kind) {
     publicEngine:!$('engineRow').hidden && $('engine').checked,
     domestic:live==='domestic',counter:$('counter').checked,budget:live==='domestic'?0.034:live?Number($('budget').value):0};
   const strategy=kind==='investigate'&&strategies.snapshot();
+  if(params.publicEngine){
+    const repo=$('publicRepo').value.trim(),feed=$('releaseFeed').value;
+    if(repo&&(!/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_][a-z0-9_.-]{0,99}$/i.test(repo)||repo.includes('..')||repo.endsWith('.git'))){
+      $('publicRepo').focus();
+      return notice('请填写公开仓库的 owner/repo，例如 microsoft/vscode。不要填写网址、密钥或私有仓库。');
+    }
+    if(repo) params.repo=repo;
+    if(feed) params.feed=feed;
+    if((repo||feed)&&params.mode==='auto') params.mode='recent';
+  }
   if(strategy) params.strategy=strategy;
   const job={...params,kind,version:3,center:true,at:Date.now()};
   if(route!=='current') return submitBackground(job);
@@ -521,6 +531,7 @@ async function submit(kind) {
     }
     const promptId=kind==='suggest'?kind:params.domestic?'domestic34':'investigate'+Math.round(params.budget*100);
     await sdk.session.send(promptId,JSON.stringify(params));
+    if(kind==='investigate') strategies.clearExtras();
     dataMode(false);
     monitorTask(job);
     if (origin===view) waitFor(job);
@@ -551,6 +562,7 @@ async function submitBackground(job){
   syncButtons();
   try {
     await sdk.storage.set('job.'+job.id,job);
+    if(job.kind==='investigate') strategies.clearExtras();
     dataMode(false);
     monitorTask(job);
     launchService('run',job,args);
@@ -862,8 +874,12 @@ async function refreshTasks(scan=false){
       const live=waiting&&run?await liveQueue(job):null;
       const [group,label]=classify(job,run,error,live);
       const record={...job,run,group,label};
+      const quiet=await quietReview(job,run,viewer);
+      if(quiet) record.label='结论与引用未变';
       taskRecords.set(id,record);
-      if(job.center&&job.result&&!seen.has(id)&&active!==id&&!unread.has(id)){
+      // The report tool can finish before the background session closes.
+      const settling=job.automatic&&job.watchId&&job.result&&needsRefresh(record);
+      if(!quiet&&!settling&&job.center&&job.result&&!seen.has(id)&&active!==id&&!unread.has(id)){
         const read=await stored('seen.'+id);
         if(read) seen.add(id);
         else if(!seen.has(id)&&active!==id){
@@ -1089,7 +1105,11 @@ function helpPage() {
     '一条材料对不同结论可能有不同作用。绿色为支持，橙色为反例与质疑。未标立场的材料单独展示。来源类型由模型判断，点击链接可核对原文。',
     '展开「引用检查」查看编号、域名、日期及缺失渠道。域名数量不能证明来源相互独立。排序分只影响阅读顺序。',
     '当部分发现有反例时，点「含反例的发现」集中查看。筛选不影响复制范围。',
-    '展开「预览交接摘要」核对内容，也可取消附上链接。摘要在本地生成，最多选 6 个原文链接，优先覆盖各条发现并保留反例。导入的原回答仍可复制 Markdown。'),
+    '展开「预览交接摘要」核对内容，也可取消附上链接。摘要在本地生成，最多选 6 个原文链接，优先覆盖各条发现并保留反例。导入的原回答仍可复制 Markdown。',
+    '展开「导出 HTML 简报」可保存全部发现和引用说明。若下载未启动，请复制源码保存为 .html 文件。分享前请先检查内容和网址。');
+  group('如何补充公开更新？',
+    '勾选 last30days 后，智能体可用 Python 3.10+ 查询 Hacker News 和 DEV。选填公开仓库后会匿名查 GitHub 发布和 Issues 各一页，也可选 Python 或 Node.js 官方 RSS。仓库名和订阅只用于本次调查，历史中保留任务设置。',
+    '每类附加来源最多读取前 30 条。GitHub Issues 会滤除合并请求，用户反馈需要单独核实。缺少脚本权限或请求失败时，请展开报告的调查方法核对执行情况。');
   group('三种模式有什么区别？',
     '独立调查不读取工作会话。关联会话只在提取选题或调查时读取选中的回答，排队时以实际执行时的内容为准。发送前请核对引用来源。',
     '当前会话直接向已连接的窗口发送任务，沿用该会话的模型。连接状态只确认发送目标，无法验证会员或搜索权限。');
@@ -1106,7 +1126,7 @@ function helpPage() {
     '历史保存在 Mira 插件存储中，删除记录不会清除会话或停止调查。当前会话缺少回传工具时，可打开待回传记录，粘贴导入回答。');
   group('草稿和追踪如何工作？',
     '按来源保存问题和引用条数，最多保留 16 份草稿。「清空草稿」只删除当前草稿。请勿输入隐私信息。',
-    '点「＋追踪」或「追踪此主题」，默认每 7 天提醒。自动复查需单独确认，使用 Mira 默认模型和仅网页模式。面板关闭时不会启动复查。完成提醒只在插件面板内显示。对比只检查结论文字和引用链接，无法判断事实是否反转。');
+    '点「＋追踪」或「追踪此主题」，默认每 7 天提醒。自动复查需单独确认，使用 Mira 默认模型和仅网页模式。面板关闭时不会启动复查。对比会检查结论文字、链接和引用立场，事实是否反转需人工核对。自动复查若引用检查通过且这些内容未变，只保留记录，不新增未读提醒。');
 }
 for (const b of document.querySelectorAll('[data-icon]')) b.prepend(icon(b.dataset.icon));
 for (const b of $('routes').children) b.onclick=()=>{homePage();selectRoute(b.dataset.route)};
@@ -1142,6 +1162,7 @@ $('example').onclick=()=>{
 };
 for (const b of $('sources').children) b.onclick=()=>dataMode(b.dataset.live==='domestic'?'domestic':b.dataset.live==='true');
 $('topic').oninput=()=>{count();notice();saveDraft()};
+$('publicRepo').oninput=()=>notice();
 $('start').onclick=()=>submit('investigate');
 $('suggest').onclick=()=>submit('suggest');
 $('history').onclick=historyPage;

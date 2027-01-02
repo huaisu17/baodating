@@ -10,6 +10,13 @@ The two background modes require desktop Mira (port from `MIRASIM_HOST_PORT`, de
 
 > **Works without Personal Plus.** Keep the default **Web only** (`仅网页`) mode to use all six research workflows using your session's web search. Personal Plus users can opt in to **Live Data** (`全网数据`) with selectable soft budget tiers (`0.10` / `0.30` / `1.00` credits).
 
+## 1.2.0 · Public updates, review alerts and HTML briefs
+
+- With last30days enabled, optionally specify one public GitHub repository (owner/repo) and a Python or Node.js release feed. Auto then selects Recent. GitHub receives the repository name. The job retains the selection in history. Templates and automatic reviews omit it.
+- Each optional stream reads at most 30 entries without credentials. Releases use publication dates and include flagged prereleases. Issues use creation dates and exclude pull requests. Check for failed requests and incomplete coverage in the report.
+- Local comparisons flag changes in numbers, negation, references and stance. Matching claims and citations with complete evidence can skip the unread alert for automatic reviews. Reviews still use model quota. Changes to the underlying pages can go undetected.
+- Expand **导出 HTML 简报** on structured reports to download a printable offline brief with optional links. If downloads are blocked, copy the HTML and save as a UTF-8 .html file. Check all text and links before sharing.
+
 ## 1.1.1 · Review and share findings
 
 Filter the displayed findings to those with counterexamples. Copies still include all findings. Preview the exact text before copying and optionally omit source links. The six-link selection covers findings first, prioritizes dissent and then adds supporting sources. It skips out-of-window dates, undated sources in time-limited searches, long links and common sensitive URL parameters. Review the text for private information before sharing. The preview uses local data only.

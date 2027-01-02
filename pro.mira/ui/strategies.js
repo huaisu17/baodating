@@ -53,11 +53,17 @@ window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored
     for(const opt of also.options) opt.disabled=opt.value===mode;
     if(also.disabled||mode===also.value) also.value='';
     $('engineRow').hidden=mode!=='auto'&&mode!=='recent'&&also.value!=='recent';
+    $('publicSources').hidden=!$('engine').checked;
+    if($('engineRow').hidden||!$('engine').checked) clearExtras();
     const labels=[also.value?'搭配'+also.selectedOptions[0].text:'',channels[priority.value],
       layout.value==='standard'?'':layouts[layout.value],focus.value.trim()?'已设重点':'',$('counter').checked?'查反例':''];
     $('strategySummary').textContent=labels.filter(Boolean).join(' · ')||(choice.value?choice.selectedOptions[0].text:'自定义与常用模板');
   }
+  function clearExtras(){
+    $('publicRepo').value=$('releaseFeed').value='';
+  }
   function clear(){
+    clearExtras();
     also.value=priority.value=focus.value=choice.value=name.value='';
     layout.value='standard';
     $('counter').checked=false;
@@ -65,6 +71,7 @@ window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored
     sync();
   }
   function apply(t){
+    clearExtras();
     select(t.mode);
     $('days').value=String(t.days);
     $('engine').checked=Boolean(t.publicEngine);
@@ -86,6 +93,7 @@ window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored
     select('auto');
     $('days').value='0';
     $('engine').checked=false;
+    sync();
     webOnly();
   }
   choice.onchange=()=>{
@@ -157,7 +165,7 @@ window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored
     ready=true;
     save.disabled=false;
   }).catch(()=>hint('模板存储暂不可用，仍可设置本次调查。'));
-  return {sync,snapshot,restore,switchSource,describe(s){
+  return {sync,snapshot,restore,switchSource,clearExtras,describe(s){
     if(!s) return '';
     return [s.also?'搭配'+modes.find(m=>m[0]===s.also)?.[1]:'',s.priority?'优先'+channels[s.priority]:'',
       layouts[s.layout],s.focus?'重点 · '+s.focus:''].filter(Boolean).join(' · ');

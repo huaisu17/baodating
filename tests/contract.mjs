@@ -16,6 +16,23 @@ const id='bdt-1234567890';
 const data=new Map();
 const ctx={space:{storage:{get:async k=>data.get(k),set:async(k,v)=>data.set(k,v)}}};
 const job={id,mode:'recent',publicEngine:true,kind:'investigate',topic:'test'};
+import {compose} from '../pro.mira/service/runner.mjs';
+const extras={...job,id:'bdt-12345678901234567890',repo:'org/repo',feed:'node',days:30,budget:0,domestic:false,counter:true};
+const promptFor=opts=>compose({...extras,...opts},'plugin:huaisu17.baodating@mira','');
+assert.match(promptFor({}),/"repo":"org\/repo","feed":"node"/);
+for(const opts of [{repo:'foo/../bad'},{feed:'http://example.org'},{mode:'deep'},{publicEngine:false}]){
+  assert.throws(()=>promptFor(opts));
+}
+const record=(query,source)=>({query,source,status:'ok',received:3,in_window:2,kept:1});
+const audit=['A','B','C'].flatMap(q=>[record(q,'devto'),record(q,'hackernews')]);
+audit.push(record(extras.repo,'issues'),record(extras.repo,'releases'),{...record('node','rss'),status:'error:TimeoutError',received:0,in_window:0,kept:0});
+const receipt={id:extras.id,methods:['recent'],summary:'样本',usage:'网页',limits:'样本不足',findings:[],audit};
+data.set('job.'+extras.id,extras);
+for(const bad of [audit.slice(0,-1),[...audit,audit[8]],[...audit.slice(0,-1),record('python','rss')]]){
+  await assert.rejects(deliver({...receipt,audit:bad},ctx));
+}
+assert.equal((await deliver(receipt,ctx)).ok,true);
+assert.equal(data.get('job.'+extras.id).result.audit.length,9);
 const report={id,methods:['recent'],fallback:'无 Python',summary:'无可靠证据',usage:'网页',limits:'样本不足',findings:[]};
 await assert.rejects(deliver(report,ctx));
 data.set('job.'+id,{...job,owner:'first'});

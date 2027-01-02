@@ -16,9 +16,10 @@ function execution(job,a) {
   }
   if (!methods.includes('recent')) return {methods};
   if (!job.publicEngine) return {methods,fallback:'本次未启用公开源脚本'};
-  const audit=list(a.audit,6).map(row=>{
-    const query=clean(row?.query,90);
-    if (!query || !['hackernews','devto'].includes(row.source) ||
+  if(Array.isArray(a.audit)&&a.audit.length>9) throw Error('公开源回执超过 9 条');
+  const audit=list(a.audit,9).map(row=>{
+    const query=clean(row?.query,140);
+    if (!query || !['hackernews','devto','releases','issues','rss'].includes(row.source) ||
         !/^(ok|partial|error(:[A-Za-z]+)?)$/.test(row.status) ||
         ![row.received,row.in_window,row.kept].every(n=>Number.isInteger(n)&&n>=0&&n<=10000) ||
         row.received<row.in_window || row.in_window<row.kept) throw Error('请原样提供脚本 audit');
@@ -26,9 +27,15 @@ function execution(job,a) {
     return {query,source,status,received,in_window,kept};
   });
   if (audit.length) {
-    for (const q of new Set(audit.map(r=>r.query))) {
-      const rows=audit.filter(r=>r.query===q);
+    const base=audit.filter(r=>r.source==='hackernews'||r.source==='devto');
+    if(!base.length||base.length>6) throw Error('请提供 1 至 3 组关键词的运行记录');
+    for (const q of new Set(base.map(r=>r.query))) {
+      const rows=base.filter(r=>r.query===q);
       if (rows.length!==2 || rows[0].source===rows[1].source) throw Error('请同时提供两个来源的运行记录');
+    }
+    for(const [src,expected] of [['releases',job.repo],['issues',job.repo],['rss',job.feed]]){
+      const records=audit.filter(row=>row.source===src);
+      if(records.length!==(expected?1:0)||(expected&&records[0].query!==expected)) throw Error('附加来源回执与本次设置不一致');
     }
     return {methods,audit};
   }

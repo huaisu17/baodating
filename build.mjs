@@ -84,7 +84,7 @@ const rankTool={name:'bdt_rank_v3',fn:'rankEvidence',description:'包打听调�
 const app={id:'research',title:'Baodating',titleZh:'包打听',scope:'session',surfaces:['desktop','web'],status:true,ui:'pro.mira/ui/panel.html',prompts};
 const tool={name:'bdt_report_v3',fn:'deliver',description:'仅用于包打听侧栏请求，先用 bdt_rank_v3 再以 findings[].refs 引用其编号。每条结论的 supportRefs、counterRefs 分别标注支持与反例，取自该条 refs，不得重叠。调查填 methods，近期动态另传脚本 audit 或 fallback。按原始 id 回传选题 topics，或调查 title、summary、findings、limits、usage。',input};
 const ext={apiVersion:1,category:'data',displayName:'Baodating',displayNameZh:'包打听',
- descriptionZh:"一个问题查清事实、口碑、竞品与反例，每条结论附原文链接！内置 6 种调查方法、模板保存与主题追踪；支持独立后台调查（不占工作窗口）、关联会话和当前会话，默认仅查网页无需个人 Plus。可选全网数据预算由智能体执行，模型用量另计。独立/关联模式通过随包 Node.js 20+ 服务调用 Mira 桌面端创建、跟踪并归档会话；可选 Python 3.10+ 脚本查 Hacker News/DEV。MIT。",
+ descriptionZh:"用原文核对事实、口碑、竞品与反例，支持 6 种调查方法、常用模板、主题追踪和 HTML 简报。可独立后台调查、关联会话或使用当前会话。默认仅查网页，无需个人 Plus。全网数据预算由智能体执行，模型用量另计。独立和关联模式需 Node.js 20+ 服务调用 Mira 桌面端创建、跟踪并归档会话。可选 Python 3.10+ 脚本查 Hacker News、DEV、GitHub 与官方 RSS。MIT。",
  icon:'pro.mira/ui/icon.png',
  cover:'pro.mira/assets/cover.png',
  screenshots:[
@@ -113,7 +113,7 @@ ext.services=[{id:'research',mcp:'bdt-local',idleSec:1800,tools:[
 ]}];
 ext.permissions.push('session:activity');
 const pkg={name:'baodating',version:VERSION,
- description:"Source-backed research assistant for Mira's sidebar: 6 workflows, templates, counter-evidence & topic tracking. Run independently in the background, linked to a chat, or in your current session—Web-only mode works without Personal Plus. Live Data budgets are advisory; model usage applies. Optional Node.js 20+ service uses Mira desktop CLI for background sessions; optional Python 3.10+ scripts query public HN/DEV endpoints. MIT.",
+ description:"Research from Mira's sidebar with 6 workflows, templates, counter-evidence, topic tracking and HTML briefs. Run independently, linked to a chat or in your current session. Web-only mode works without Personal Plus. Live Data budgets are advisory. Model usage applies. Background work uses Node.js 20+ and Mira desktop CLI. Optional Python 3.10+ scripts query HN, DEV, GitHub and official RSS feeds. MIT.",
  homepage:'https://github.com/huaisu17/baodating',
  repository:'https://github.com/huaisu17/baodating',
  author:{name:'huaisu17'},

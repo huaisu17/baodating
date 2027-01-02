@@ -13,22 +13,64 @@ function reportDelta(before,after){
     }catch{return source.url}
   }
   const remaining=new Set(before);
-  const fresh=[],changed=[],known=new Set(before.flatMap(f=>f.sources.map(key)));
-  const links=new Map();
-  for(const f of after) for(const s of f.sources) if(!known.has(key(s))) links.set(key(s),s);
+  const index=rows=>new Map(rows.flatMap(f=>f.sources.map(s=>[key(s),s])));
+  const known=index(before),current=index(after);
+  const difference=(a,b)=>[...a.values()].filter(s=>!b.has(key(s)));
+  const fresh=[],changed=[],evidence=[];
+  const links=difference(current,known),removed=difference(known,current);
+  const signature=(f,stance)=>JSON.stringify(f.sources.map(s=>[key(s),stance?s.stance||'unknown':'']).sort());
+  function best(f,exact){
+    const refs=new Set(f.sources.map(key));
+    let prior,score=-1;
+    for(const old of remaining){
+      if(exact&&normalize(old.claim)!==normalize(f.claim)) continue;
+      const overlap=new Set(old.sources.map(key).filter(u=>refs.has(u))).size;
+      if(!exact&&!overlap) continue;
+      const weight=signature(old,true)===signature(f,true)?2:overlap/(refs.size+old.sources.length-overlap||1);
+      if(weight>score){score=weight;prior=old}
+    }
+    if(prior){
+      remaining.delete(prior);
+      if(signature(prior,false)!==signature(f,false)) evidence.push({claim:f.claim,label:'引用调整'});
+      const oldRoles=new Map(prior.sources.map(s=>[key(s),s.stance||'unknown']));
+      if(f.sources.some(s=>oldRoles.has(key(s))&&oldRoles.get(key(s))!==(s.stance||'unknown')))
+        evidence.push({claim:f.claim,label:'引用立场变化 · 待核对'});
+    }
+    return prior;
+  }
   const unmatched=after.filter(f=>{
-    const same=[...remaining].find(old=>normalize(old.claim)===normalize(f.claim));
-    if(!same) return true;
-    remaining.delete(same);
-    return false;
+    return !best(f,true);
   });
   for(const f of unmatched){
-    const refs=new Set(f.sources.map(key));
-    const prior=[...remaining].find(old=>old.sources.some(s=>refs.has(key(s))));
+    const prior=best(f,false);
     if(!prior) fresh.push(f);
-    else {changed.push({before:prior,after:f});remaining.delete(prior)}
+    else {
+      const tokens=(s,re)=>(normalize(s).match(re)||[]).join('|');
+      const differs=re=>tokens(prior.claim,re)!==tokens(f.claim,re);
+      const flags=[];
+      if(differs(/[-+]?\d+(?:\.\d+)*%?/g)) flags.push('数字变化');
+      if(differs(/不|未|无|否|没有|无法|\b(?:not|no|never)\b/gi)) flags.push('否定表述变化');
+      changed.push({before:prior,after:f,flags});
+    }
   }
-  return {fresh,changed,links:[...links.values()],missing:remaining.size};
+  const missing=remaining.size;
+  const unchanged=after.length>0&&after.every(f=>f.sources.length)&&
+    !fresh.length&&!changed.length&&!links.length&&!removed.length&&!evidence.length&&!missing;
+  return {fresh,changed,links,removed,evidence,missing,unchanged};
+}
+
+async function quietReview(job,run,viewer){
+  if(!job.automatic||!job.watchId||!job.baseline||run?.phase!=='done'||!job.result?.findings?.length) return false;
+  try{
+    const previous=await getJob(job.baseline,viewer);
+    if(!previous?.result?.findings?.length||previous.topic!==job.topic||previous.days!==job.days) return false;
+    const r=job.result;
+    if(r.pool?.over||r.pool?.calls?.some(c=>c.status!=='ok')||r.audit?.some(c=>c.status!=='ok')||
+        (r.fallback&&r.fallback!=='本次未启用公开源脚本')) return false;
+    const audit=inspectReport(job);
+    if(!r.pool||audit.findings.some(f=>f.issues.length||!f.items.length||f.items.some(i=>i.stance==='unknown'||kindOf(i.s)==='类型未明'))) return false;
+    return reportDelta(previous.result.findings,r.findings).unchanged;
+  }catch{return false}
 }
 
 const follows=(()=>{
@@ -235,10 +277,11 @@ const follows=(()=>{
       const lines=['## '+title];
       box.append(el('h3',title));
       const delta=reportDelta(previous.result.findings,job.result.findings);
-      const {fresh,changed,links,missing}=delta;
+      const {fresh,changed,links,removed,evidence,missing}=delta;
       const summary=!job.result.findings.length?'本次无可核实结论，无法判断变化。':
-        !fresh.length&&!changed.length&&!links.length&&!missing?'本次未发现新增结论或引用。':
-        '新增结论 '+fresh.length+' · 表述变化 '+changed.length+' · 新引用 '+links.length;
+        delta.unchanged?'结论与引用未变。':
+        '新增结论 '+fresh.length+' · 表述变化 '+changed.length+' · 新引用 '+links.length+
+        (removed.length?' · 未再引用 '+removed.length:'');
       box.append(el('p',summary));
       lines.push(summary);
       for(const item of fresh){
@@ -246,9 +289,18 @@ const follows=(()=>{
         lines.push('- 新增 · '+item.claim);
       }
       for(const item of changed){
-        const line='上次 · '+item.before.claim+'\n本次 · '+item.after.claim;
+        const line=(item.flags.length?item.flags.join(' · ')+' · 待核对\n':'')+'上次 · '+item.before.claim+'\n本次 · '+item.after.claim;
         box.append(el('p',line));
         lines.push(line);
+      }
+      for(const item of evidence){
+        const line=item.label+' · '+item.claim;
+        box.append(el('p',line));
+        lines.push('- '+line);
+      }
+      for(const s of removed){
+        box.append(el('small','未再引用 · '+s.title));
+        lines.push('- 未再引用 · '+s.title);
       }
       for(const s of links){
         const url=validUrl(s.url);
@@ -256,7 +308,7 @@ const follows=(()=>{
         box.append(btn('新引用 · '+s.title+' ↗',()=>openLink(url),'link'));
         lines.push('- 新引用 · '+s.title+' <'+url.href+'>');
       }
-      const note=(missing?'上次有 '+missing+' 条结论本次未提及。':'')+'按结论文字和引用链接比对，表述变化需人工核实。';
+      const note=(missing?'上次有 '+missing+' 条结论本次未提及。':'')+'按结论文字、链接及引用立场比对，变化需人工核实。';
       box.append(el('small',note),btn('打开上次报告',()=>openStoredJob(previous.id),'text'));
       lines.push(note);
       md.splice(3,0,...lines);

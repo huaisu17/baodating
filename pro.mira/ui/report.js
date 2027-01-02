@@ -68,6 +68,10 @@ function inspectReport(job){
   if(unmarked) checks.push(unmarked+' 条引用未标立场');
   if(untyped) checks.push(untyped+' 条引用未明确来源类型');
   if(urls.size&&!counters) checks.push('未标出反例，不能据此认定没有反例');
+  for(const row of r.audit||[]){
+    if(row.status!=='ok') checks.push(publicName(row.source)+' · '+(row.status==='partial'?'部分失败':'请求失败'));
+  }
+  if(job.publicEngine&&r.fallback) checks.push('公开源脚本未运行，请核对调查方法');
   for(const c of r.pool?.calls||[]){
     if(c.status!=='ok') checks.push(c.endpoint+' · '+({empty:'无数据',error:'请求失败',skipped:'已跳过'}[c.status]||'未确认'));
   }
@@ -107,14 +111,15 @@ function briefText(value,limit){
     .replace(/\s+/g,' ').trim();
   return text.length>limit?text.slice(0,limit)+'…':text;
 }
-function briefLinks(job,findings){
-  const links=new Map();
-  const candidates=findings.map(f=>f.items.filter(({url,date})=>{
+function shareable(job,{url,date}){
     if(date==='outside'||(job.days&&date==='missing')||url.href.length>350) return false;
     const sensitive=/token|signature|credential|password|secret|api[_-]?key|^(?:auth|key|sig|session|code|jwt)$/i;
     for(const name of url.searchParams.keys()) if(sensitive.test(name)) return false;
     return !url.hash.includes('=');
-  }));
+}
+function briefLinks(job,findings){
+  const links=new Map();
+  const candidates=findings.map(f=>f.items.filter(item=>shareable(job,item)));
   function add(item){
     if(item&&links.size<6&&!links.has(item.url.href)){
       links.set(item.url.href,{...item,n:links.size+1});
@@ -177,7 +182,7 @@ function briefPreview(job,audit,meta){
   };
   update();
   box.append(summary,label,preview,el('small','仅在本地生成，包含全部发现。复制前请核对个人信息。'));
-  return {box,button:btn('复制交接摘要',()=>copy(preview.value))};
+  return {box,button:btn('复制交接摘要',()=>copy(preview.value)),includeLinks:()=>toggle.checked};
 }
 
 function renderFindings(audit,brief,md){
@@ -202,6 +207,9 @@ function renderFindings(audit,brief,md){
   out.append(...cards);
 }
 
+function publicName(source){
+  return ({hackernews:'Hacker News',devto:'DEV',releases:'GitHub Releases',issues:'GitHub Issues',rss:'官方 RSS'})[source]||'其他';
+}
 function trace(r) {
   if (!r.methods?.length) return [];
   const lines=['调查方法 · '+r.methods.map(nameOf).join('、')];
@@ -209,7 +217,7 @@ function trace(r) {
   if (r.audit?.length) {
     lines.push('last30days 5.1.2 · 会话回传，合并前统计');
     for(const x of r.audit) {
-      const src=x.source==='hackernews'?'Hacker News':'DEV';
+      const src=publicName(x.source);
       const state=x.status==='ok'?'完成':x.status==='partial'?'部分失败':'请求失败';
       lines.push(src+' · '+x.query+' · '+state+' · 返回 '+x.received+' / 窗口内 '+x.in_window+' / 保留 '+x.kept);
     }
@@ -360,5 +368,5 @@ function openJob(job) {
     brief.button,
     job.watchId?btn('查看追踪',()=>follows.page()):btn('追踪此主题',()=>follows.save(job)),
     btn('找反例',()=>reuse(job,true)),btn('再查一次',()=>reuse(job,false)),btn('查看历史',historyPage));
-  out.append(actions);
+  out.append(actions,exportOptions(job,audit,meta,brief.includeLinks));
 }
