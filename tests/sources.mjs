@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import {compose} from '../pro.mira/service/runner.mjs';
+import {homedir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {resolve} from 'node:path';
 import {deliver,rankEvidence} from '../pro.mira/functions.js';
 
 const id='bdt-12345678901234567890',app='plugin:huaisu17.baodating@mira';
@@ -20,8 +23,16 @@ for(const sources of ['',null,'v2ex,v2ex','openai;test','sspai,v2ex,oschina,open
 for(const mode of ['auto','recent','reviews','verify','needs','deep','compare']){
   const prompt=compose({...job,mode},app,'');
   assert.match(prompt,/--sources/);
+  const target=prompt.match(/后台随包脚本唯一位置为 "([^"]+)"/)?.[1];
+  assert.ok(target);
+  assert.equal(resolve(target.replace(/^\$HOME\//,()=>homedir()+'/')),
+    fileURLToPath(new URL('../skills/bdt-recent/scripts/research.py',import.meta.url)));
+  assert.ok(!target.includes(homedir().replaceAll('\\','/')));
+  assert.match(prompt,/禁止使用全局技能副本/);
   assert.equal(JSON.parse(prompt.split('\n').at(-1)).sources,job.sources);
 }
+assert.doesNotMatch(compose({...job,publicEngine:false,sources:undefined,repo:'',feed:''},app,''),
+  /后台随包脚本唯一位置/);
 for(const invalid of [[],audit.slice(1),audit.slice(0,-1),[...audit,audit[0]],
    audit.map(r=>r.source==='openai'?record('crossref','AI'):r),
    audit.map(r=>r.source==='openai'?record('openai','missing'):r)]){

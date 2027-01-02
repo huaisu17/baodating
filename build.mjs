@@ -53,7 +53,7 @@ const local=process.argv.includes('--local');
 const callback = '保留 id。在 mira-plugins 按后缀找本插件 bdt_report_v3（deliver）。缺工具或归属不明时用 mirasim(action=call,atom=spaceAppCall,args={reqId:id,id:appId,session:id,action:"fn.call",args:{name:函数名,args:原工具参数}})。'+
   '仅用末尾参数中 plugin: 开头的包打听 appId。仅返回 ok=true 且 id 匹配才简述成功（备用方式看帧 data）。无法回传时不重查，展示完整结果及原文链接，提示在待回传记录粘贴导入。';
 const script='skills/bdt-recent/scripts/research.py';
-const location='通过宿主已加载的 bdt-recent 技能目录定位同目录 scripts/research.py，或在 Mira 插件缓存中定位当前包 baodating（v'+VERSION+'）下的 '+script+'。严禁运行任意工作区同名文件。';
+const location='仅可运行当前包 baodating（v'+VERSION+'）内的 '+script+'。后台会话只用开头指定的随包脚本。当前会话仅用 Mira 插件缓存内与 appId 及 plugin.json 版本完全匹配的安装目录。禁止使用全局技能副本、旧版本、工作区同名脚本或递归搜索用户目录。无法确认就用网页并填写 fallback。';
 const suggest=
  {id:'suggest',title:'Suggest topics',titleZh:'从对话提取选题',prompt:safety+'只根据之前的对话，提炼 1–3 个可公开检索的具体问题，隐藏个人信息。禁止执行命令、联网或调用数据。'+callback+' 使用 topics 数组。\n{selection}'};
 const prompts=[suggest,...[0,34,100,300,1000].map(milli=>{
