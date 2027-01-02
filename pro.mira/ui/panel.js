@@ -586,30 +586,6 @@ async function taskArgs(job){
   if(!me?.id||job.owner!==me.id) throw Error('请由原任务用户操作');
   return {owner:me.id,appId:me.app.id,id:job.id};
 }
-function recoveryForm(job,epoch) {
-  const box=el('details','','trace');
-  const input=el('textarea');
-  input.placeholder=job.kind==='suggest'?'每行一个选题，最多三行':'粘贴完整回答，保留原文链接';
-  input.setAttribute('aria-label','会话回答');
-  const feedback=el('p');
-  feedback.setAttribute('role','status');
-  const save=btn('保存到这条记录',async()=>{
-    if (!input.value.trim()) {feedback.textContent='请先粘贴会话回答。';return}
-    save.disabled=true;
-    try {
-      if(!await getJob(job.id)) throw Error('当前用户无法操作该记录。');
-      await sdk.fn('importReply',{id:job.id,reply:input.value});
-      const saved=await getJob(job.id);
-      if (!saved?.result) throw Error('尚未收到保存确认');
-      if (view===epoch) openJob(saved);
-    } catch(e) {
-      feedback.textContent='未能导入，请检查记录状态。'+String(e?.message||e).slice(0,120);
-      save.disabled=false;
-    }
-  },'secondary');
-  box.append(el('summary','会话已回答？粘贴导入'),el('p','仅在会话已结束且回传失败时使用。导入后这条记录将关闭，不再接收自动回传。不会重新检索或计费。'),input,feedback,save);
-  return box;
-}
 function waitFor(job) {
   show();
   active=job.id;
@@ -634,6 +610,9 @@ function waitFor(job) {
   proceed.hidden=true;
   const status=el('p','','runState');
   status.setAttribute('role','status');
+  const evidence=el('div','','pendingEvidence');
+  const hint=el('small','','callbackHint');
+  hint.hidden=true;
   const track=el('progress','','progressTrack');
   track.setAttribute('aria-label','正在执行');
   track.hidden=!job.route;
@@ -667,7 +646,7 @@ function waitFor(job) {
   const settings=job.route?[job.sourceTitle?'引用 '+job.sourceTitle+' 最近 '+job.depth+' 条回答':'独立调查',
     job.kind==='suggest'?'仅提取选题':job.budget?'全网数据预算 '+job.budget+' 额度':'仅网页'].join(' · '):'';
   out.append(heading,el('div',job.topic||'从所选对话提取公开问题','card lead'),el('p',settings),
-    el('small',job.route?choiceLabel(job.selection):'当前会话'),track,status,proceed,stop,resume,again,recovery,
+    el('small',job.route?choiceLabel(job.selection):'当前会话'),track,status,hint,proceed,stop,resume,evidence,again,recovery,
     el('p',job.route?'后台按提交顺序执行。可继续添加任务，完成后在面板提醒。请留意 Mira 的权限确认。':'可先返回首页，稍后在任务中心查看。停止任务请在工作会话里操作。'),
     btn('查看任务中心',historyPage,'secondary'));
   if(job.strategy) out.insertBefore(el('p',nameOf(job.mode)+' · '+strategies.describe(job.strategy)),track);
@@ -705,14 +684,23 @@ function waitFor(job) {
       if (epoch!==view) return;
       if (!updated?.id) {
         releaseWatch();
+        evidence.replaceChildren();
+        hint.hidden=true;
         heading.textContent='记录不可用';
         status.textContent='记录已移除或当前用户无法查看，请返回任务中心。';
         track.hidden=stop.hidden=resume.hidden=proceed.hidden=again.hidden=recovery.hidden=true;
         return;
       }
       if (updated.result) return openJob(updated);
+      if(updated.pool&&!evidence.childElementCount){
+        showPool(updated.pool,[],updated.strategy,evidence,true);
+      }
       let elapsed=Math.floor((Date.now()-job.at)/1000);
-      let label='等待会话回传';
+      let label=job.kind==='suggest'?'已发送，等待选题': '请求已发送，等待候选证据';
+      hint.hidden=Boolean(job.route)||elapsed<30;
+      if(!hint.hidden) hint.textContent=updated.pool
+        ?'排序已完成。若会话已结束却没有报告，可粘贴原回答。'
+        :'如果会话已经回答，可能未加载回传工具。请先核对原回答，再粘贴导入。';
       if(job.route){
         const run=await stored('run.'+job.id);
         const error=!terminal(run)&&await stored('error.'+job.id);
@@ -763,7 +751,6 @@ function waitFor(job) {
         pushStatus('调查中',label);
       }
       status.textContent=(updated.pool&&!stop.disabled?'已合并 '+updated.pool.stats.unique+' 条候选，等待报告':label)+' · '+elapsed+' 秒';
-      if (elapsed>120&&!job.route) status.textContent+='。会话已结束但未回传时，可在下方导入原回答。';
       if (elapsed>900) {
         status.textContent='已暂停自动刷新，请在 Mira 核对执行状态。';
         recovery.hidden=false;
@@ -1072,12 +1059,13 @@ function trace(r) {
 const channelNames={xiaohongshu:'小红书',zhihu:'知乎',bilibili:'B 站',web:'网页',hackernews:'Hacker News',devto:'DEV'};
 const strategies=window.createStrategies({$,modes,channels:channelNames,getMode:()=>mode,
   select,webOnly:()=>dataMode(false),stored,storage:sdk?.storage});
-function showPool(pool,md,strategy){
+function showPool(pool,md,strategy,target=out,provisional=false){
   const {ranked,stats,calls,estimated,over}=pool;
   const section=el('details','','evidence');
-  section.open=over || !ranked.length || strategy?.layout==='evidence';
-  const headline='证据明细 · '+stats.submitted+' 条候选，保留 '+stats.unique+' 条';
+  section.open=over || (!provisional&&(!ranked.length || strategy?.layout==='evidence'));
+  const headline=provisional?'查看候选证据 · '+ranked.length+' 条可查看':'证据明细 · '+stats.submitted+' 条候选，保留 '+stats.unique+' 条';
   section.append(el('summary',headline));
+  if(provisional) section.append(el('p','已收到 '+stats.submitted+' 条，去重筛选后保留 '+stats.unique+' 条。这些材料尚未核验，不能直接当作报告结论。'));
   const excluded='已排除 '+stats.invalid+' 条无效或不支持的内容、'+stats.undated+' 条日期不明、'+stats.outside+' 条超出日期范围、'+stats.duplicates+' 条重复。';
   section.append(el('p',excluded));
   md.push('## '+headline,excluded);
@@ -1113,7 +1101,7 @@ function showPool(pool,md,strategy){
     section.append(item);
     md.push('- '+line+' '+entry.title+' <'+url.href+'>');
   }
-  out.append(section);
+  target.append(section);
 }
 function receipt(job){
   const epoch=view,r=job.result;
@@ -1158,23 +1146,8 @@ function receipt(job){
 function showImported(job,meta) {
   const {title,reply}=job.result;
   out.append(el('h1',title),el('small',meta),receipt(job),el('p','会话导入 · 以下为原回答，未通过插件核验引用。','card lead'));
-  // Display text and explicit web links only. Never interpret pasted HTML.
-  for (const line of reply.split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    const node=el(/^#{1,6} /.test(line)?'h3':'p');
-    let start=0;
-    for (const match of line.matchAll(/\[([^\]\n]{1,300})\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"）。，]+/gi)) {
-      const url=validUrl(match[2]||match[0]);
-      if (!url) continue;
-      const link=btn((match[1]||url.hostname)+' ↗',()=>openLink(url),'link');
-      link.title=url.href;
-      if (match[1]) link.append(el('small',url.hostname));
-      node.append(line.slice(start,match.index),link);
-      start=match.index+match[0].length;
-    }
-    node.append(line.slice(start));
-    out.append(node);
-  }
+  renderReply(out,reply);
+  if(job.pool) showPool(job.pool,[],job.strategy,out,true);
   const actions=el('div','','actions');
   actions.append(btn('复制 Markdown',()=>copy(reply)),btn('找反例',()=>reuse(job,true)),btn('再查一次',()=>reuse(job,false)),btn('查看历史',historyPage));
   out.append(actions);

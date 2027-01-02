@@ -10,6 +10,10 @@ The two background modes require desktop Mira (port from `MIRASIM_HOST_PORT`, de
 
 > **Works without Personal Plus.** Keep the default **Web only** (`仅网页`) mode to use all six research workflows using your session's web search. Personal Plus users can opt in to **Live Data** (`全网数据`) with selectable soft budget tiers (`0.10` / `0.30` / `1.00` credits).
 
+## 1.0.2 · Callback recovery
+
+Open the candidate evidence while the report is pending. If the conversation has finished without returning a report, preview the pasted reply and its deduplicated links before saving. Imported links stay separate from ranked evidence. See the [release checklist](RELEASE.md) for build and acceptance steps.
+
 ## 1.0.0
 
 Web only is the default. If the local service is unavailable on first launch, the untouched form switches to the current session. Check the destination before sending. **试填示例** fills in a question without sending it. Pick a method and time range on one row, then expand strategy or model preferences as needed. Background work requires local Node.js 20+ and Mira service permissions.
@@ -144,7 +148,7 @@ python tests/smoke.py                                                  # offline
 | Field | Value |
 |---|---|
 | Plugin ID | `huaisu17.baodating@mira` |
-| Version | `1.0.0` |
+| Source version | [VERSION](VERSION) |
 | Category | `data` |
 | Surfaces | `desktop`, `web` (`scope: session`) |
 | Declared and host-derived permissions | `session:read`, `session:activity`, `session:prompt`, `host:run`, `host:service` |

@@ -77,6 +77,10 @@ select{padding:4px;background:var(--soft);font-weight:500}option{background:var(
 .trace{background:var(--soft);border-radius:10px;padding:10px 12px;margin:9px 0;font-size:12px}
 .trace summary{cursor:pointer;color:var(--accent);font-weight:600}
 .trace div{margin-top:6px}
+.importPreview,.importedSources{max-height:270px;overflow:auto}
+.sourceUrl{display:block;color:var(--accent);text-align:left;width:100%;margin-top:8px;overflow-wrap:anywhere}
+.sourceUrl small{display:block;color:var(--sub)}
+.pendingEvidence:empty{display:none}
 #home small{letter-spacing:0;font-size:11px}
 @media(max-width:350px){#home small{display:none}}
 .segments button{padding:8px 2px;gap:4px;white-space:nowrap}
