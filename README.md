@@ -23,6 +23,6 @@
 
 ---
 
-**说明与权限**：仅输入公开信息，模型用量按 Mira 账单计；付费数据预算由智能体执行，提交后自动恢复「仅网页」。独立/关联模式需 Mira 桌面端与 Node.js 20+（调用本机 CLI 创建、跟踪与归档调查会话）；可选 last30days 脚本（默认关闭）用 Python 3.10+ 查 Hacker News/DEV。历史与模板保存在插件存储，删除不影响原会话。
+**说明与权限**：仅输入公开信息，模型用量按 Mira 账单计；付费数据预算由智能体执行，提交后自动恢复「仅网页」。独立/关联模式需 Mira 桌面端与 Node.js 20+（调用本机 CLI 创建、跟踪与归档调查会话）；可选 last30days 脚本（默认关闭）用 Python 3.10+ 查 Hacker News/DEV。历史与模板保存在插件存储，删除不影响原会话。Windows 升级若报 `EBUSY`，退出重开 Mira 后再重试即可。
 
-**English**: Mira sidebar research assistant with 6 workflows, source-backed findings, counter-evidence, templates & topic tracking. Web-only mode works without Personal Plus; optional background mode uses Node.js 20+ & Mira CLI; optional Python 3.10+ script queries HN/DEV. [MIT](LICENSE) · [Upstream](skills/bdt-recent/UPSTREAM.md)
+**English**: Mira sidebar research assistant with 6 workflows, source-backed findings, counter-evidence, templates & topic tracking. Web-only mode works without Personal Plus; optional background mode uses Node.js 20+ & Mira CLI; optional Python 3.10+ script queries HN/DEV. On Windows, if an update fails with `EBUSY`, restart Mira and retry. [MIT](LICENSE) · [Upstream](skills/bdt-recent/UPSTREAM.md)
