@@ -161,7 +161,17 @@ select{padding:4px;background:var(--soft);font-weight:500}option{background:var(
 .quality{margin:10px 0;border:1px solid var(--edge);padding:10px 12px;border-radius:12px;font-size:12px}
 .quality summary{cursor:pointer;font-weight:600;color:var(--accent)}
 .quality div,.quality small{display:block;margin-top:6px}
-.coverage{display:inline-block;margin:5px 0;color:var(--sub)}
+.coverage{display:block;margin:5px 0;color:var(--sub);font-weight:500}
+.coverage.attention{color:var(--warn)}
+.findingControls{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:14px}
+.findingControls .findingsTitle{margin:0}
+.findingControls button{background:var(--soft);padding:5px 8px}
+.findingControls button[aria-pressed=true]{background:var(--warm);color:var(--warn)}
+.briefPreview{margin:10px 0;background:var(--tint);border-radius:12px;padding:10px 12px;font-size:12px}
+.briefPreview summary{cursor:pointer;color:var(--accent);font-weight:600}
+.briefPreview label{display:flex;align-items:center;gap:6px;margin:10px 0}
+.briefPreview input{accent-color:var(--accent);margin:0}
+.briefPreview textarea{display:block;width:100%;height:230px;padding:10px;line-height:1.6;background:var(--card);border:1px solid var(--edge);border-radius:8px;overflow-wrap:anywhere;margin-bottom:7px}
 .evidenceSides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:9px;margin-top:5px}
 .side{border-left:3px solid var(--edge);padding:7px 10px;background:var(--soft);border-radius:0 9px 9px 0;min-width:0}
 .side strong{font-size:12px}
