@@ -18,17 +18,17 @@ with sync_playwright() as p:
     def shot(n,name,headline,subtitle,tips,src,width=340):
         gallery.set_content(f"""<!doctype html><meta charset="utf-8"><style>
         *{{box-sizing:border-box}}body{{margin:0;width:1440px;height:810px;overflow:hidden;
-        font-family:'Microsoft YaHei',sans-serif;background:#faf9f1;color:#143f37}}
+        font-family:'Microsoft YaHei',sans-serif;background:#fff9f0;color:#382016}}
         aside{{position:absolute;right:0;top:0;width:610px;height:810px;display:grid;place-items:center;
-        background:radial-gradient(circle at 78% 15%,#ffbf62 0 87px,transparent 88px),linear-gradient(158deg,#e1efdf 0 58%,#b0d1bb 58% 74%,#5b9980 74%) }}
+        background:radial-gradient(circle at 78% 15%,#ffbf62 0 87px,transparent 88px),linear-gradient(158deg,#ffe6cc 0 58%,#ffbe80 58% 74%,#ef651c 74%) }}
         .panel{{display:block;width:{width}px;max-height:744px;object-fit:contain;border-radius:18px;box-shadow:0 18px 52px #12352838,0 0 0 1px #14473124}}
         main{{position:absolute;left:90px;top:86px;width:675px}}header{{display:flex;align-items:center;gap:16px;font-size:28px;font-weight:bold}}
-        header img{{width:54px;border-radius:15px}}header small{{font-size:20px;color:#608075;font-weight:400}}
+        header img{{width:54px;border-radius:15px}}header small{{font-size:20px;color:#735647;font-weight:400}}
         h1{{font-size:60px;margin:84px 0 15px;line-height:1.24;letter-spacing:-1px}}
-        p{{font-size:27px;margin:0 0 50px;line-height:1.6;color:#44645b}}
+        p{{font-size:27px;margin:0 0 50px;line-height:1.6;color:#735647}}
         section{{font-size:24px;display:flex;align-items:center;gap:18px;margin:23px 0}}
-        b{{color:#17644c;background:#dfeddf;font-size:18px;border-radius:50%;width:38px;text-align:center;line-height:38px}}
-        footer{{position:absolute;left:90px;bottom:66px;color:#547369;font-size:18px;letter-spacing:2px}}
+        b{{color:#b13b05;background:#ffe3cb;font-size:18px;border-radius:50%;width:38px;text-align:center;line-height:38px}}
+        footer{{position:absolute;left:90px;bottom:66px;color:#735647;font-size:18px;letter-spacing:2px}}
         </style><aside><img class=panel src="{uri(src)}"></aside>
         <main><header><img src="{uri((UI/'icon.png').read_bytes())}">包打听 <small> / Mira 调查助手</small></header>
         <h1>{headline}</h1><p>{subtitle}</p>
@@ -44,7 +44,7 @@ with sync_playwright() as p:
     panel.locator("#topic").blur()
     panel.wait_for_timeout(500)
     shot(1,"guide","在侧栏，直接开始调查","独立调查无需打开工作会话。",[
-      "输入问题，或试填示例看看效果","默认仅查网页，无需个人 Plus","后台调查消耗模型用量，结束后自动归档"],panel.screenshot())
+      "输入问题，或试填示例看看效果","默认仅查网页，无需个人 Plus","查完可继续追问，点「调查完毕」归档"],panel.screenshot())
     panel.set_viewport_size(dict(width=415,height=1800))
     panel.click("#strategyBox summary")
     panel.select_option("#templateChoice","p0")
@@ -61,15 +61,15 @@ with sync_playwright() as p:
     example=panel.screenshot()
     gallery.set_content(f"""<!doctype html><meta charset="utf-8"><style>
     *{{box-sizing:border-box}}
-    body{{margin:0;display:grid;grid-template-columns:1fr 660px;height:810px;color:#143f37;
-    background:#faf9f1;font-family:'Microsoft YaHei',sans-serif}}
+    body{{margin:0;display:grid;grid-template-columns:1fr 660px;height:810px;color:#382016;
+    background:#fff9f0;font-family:'Microsoft YaHei',sans-serif}}
     main{{padding:67px 0 0 86px}}header{{display:flex;gap:14px;align-items:center;font-size:26px;font-weight:bold}}
     header img{{width:54px;border-radius:15px}}h1{{font-size:50px;line-height:1.3;margin:54px 0 28px}}
-    article{{border:1px solid #cddbcf;border-radius:20px;padding:23px 27px;width:610px;background:white;font-size:23px;line-height:1.6}}
-    article b{{color:#697872;font-size:19px}}p{{margin:8px 0}}h2{{font-size:25px;color:#12644e;margin:35px 0 13px}}
-    .feature{{font-size:22px;margin:11px 0}}.feature b{{color:#12644e;margin-right:12px}}
-    footer{{position:absolute;bottom:44px;left:86px;color:#547369;font-size:17px;letter-spacing:1px}}
-    aside{{display:grid;place-items:center;background:linear-gradient(158deg,#e1efdf 0 58%,#b0d1bb 58% 74%,#5b9980 74%)}}
+    article{{border:1px solid #eadace;border-radius:20px;padding:23px 27px;width:610px;background:white;font-size:23px;line-height:1.6}}
+    article b{{color:#735647;font-size:19px}}p{{margin:8px 0}}h2{{font-size:25px;color:#b13b05;margin:35px 0 13px}}
+    .feature{{font-size:22px;margin:11px 0}}.feature b{{color:#b13b05;margin-right:12px}}
+    footer{{position:absolute;bottom:44px;left:86px;color:#735647;font-size:17px;letter-spacing:1px}}
+    aside{{display:grid;place-items:center;background:linear-gradient(158deg,#ffe6cc 0 58%,#ffbe80 58% 74%,#ef651c 74%)}}
     aside img{{width:515px;border-radius:17px;box-shadow:0 18px 52px #12352838}}
     </style><main><header><img src="{uri((UI/'icon.png').read_bytes())}">包打听　/　证据报告</header>
     <h1>这个 AI 工具，<br>真的值得付费吗？</h1>

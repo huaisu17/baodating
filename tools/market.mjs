@@ -17,7 +17,7 @@ for(const {id,prompt} of manifest.extensions['pro.mira'].contributes.apps[0].pro
 }
 const files=['plugin.json','.mcp.json','LICENSE','pro.mira/functions.js',
   ...['cover','shot-1-guide','shot-2-modes-budget','shot-3-report-history'].map(n=>'pro.mira/assets/'+n+'.png'),
-  ...['panel.html','panel.js','panel.css','modes.js','icon.png','owl.svg','strategies.js','tracking.js','recovery.js','report.js','export.js'].map(n=>'pro.mira/ui/'+n),
+  ...['panel.html','panel.js','panel.css','modes.js','icon.png','listening.png','report-ready.png','strategies.js','tracking.js','recovery.js','report.js','export.js'].map(n=>'pro.mira/ui/'+n),
   ...['server','runner','models','queue','follow'].map(n=>'pro.mira/service/'+n+'.mjs'),
   ...['recent','deep','needs','reviews','compare','verify'].map(n=>'skills/bdt-'+n+'/SKILL.md'),
   ...['LICENSE.last30days','UPSTREAM.md','upstream.sha256','scripts/research.py','scripts/updates.py'].map(n=>'skills/bdt-recent/'+n),

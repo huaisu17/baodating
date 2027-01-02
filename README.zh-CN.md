@@ -89,7 +89,7 @@
 
 ## 三种执行方式
 
-- **独立调查（默认）** 无需打开工作会话。Mira 按需启动本机服务，使用默认智能体新建一轮调查，在用户主目录的 Baodating-Research 文件夹中执行。任务消耗模型用量和一个并发名额，结束后自动归档。归档仍保留会话记录。遇到权限请求时请在 Mira 中处理。
+- **独立调查（默认）** 无需打开工作会话。Mira 按需启动本机服务，使用默认智能体新建一轮调查，在用户主目录的 Baodating-Research 文件夹中执行。任务消耗模型用量和一个并发名额，完成后可继续追问，点「调查完毕」归档。归档仍保留会话记录。遇到权限请求时请在 Mira 中处理。
 - **关联会话** 先选来源。仅引用最近 1、3 或 5 条已完成模型回答的节选，共最多 3000 字。内容会传给调查模型，可能留在后台会话记录中，请避免选择敏感对话。提取选题和调查都在新会话执行。
 - **当前会话** 保留原有工作方式，指令会进入绑定的工作会话。服务不可用时由用户主动切换，不自动改发。
 
@@ -301,7 +301,7 @@ python tests/smoke.py
 - `plugin.json`：Mira Agent Plugins 1.0 清单（`extensions["pro.mira"]`、双语名称简介、封面与截图、权限、6 条固定提示模板、`bdt_rank_v3` 与 `bdt_report_v3` 工具）。
 - `build.mjs`：将 `skills/bdt-*/SKILL.md` 的方法正文同步生成 `plugin.json` 和 `pro.mira/ui/modes.js`。
 - `pro.mira/functions.js`：沙盒函数 `rankEvidence`、`deliver`、`importReply`，负责候选归一化与排序、请求编号隔离、必填字段与 `http(s)` 来源校验及粘贴导入恢复。
-- `pro.mira/ui/`：右侧栏页面（`panel.html`、`panel.css`、`panel.js`、`modes.js`、`icon.png`、`owl.svg`），自适应窄侧栏与浅色/深色主题。
+- `pro.mira/ui/`：右侧栏页面（`panel.html`、`panel.css`、`panel.js`、`modes.js`、`icon.png`、`listening.png`、`report-ready.png`），自适应窄侧栏与浅色/深色主题。
 - `pro.mira/assets/`：商店 16:9 封面图 `cover.png` 与 3 张功能说明截图（`shot-1-guide.png`、`shot-2-modes-budget.png`、`shot-3-report-history.png`）。
 - `skills/bdt-*/SKILL.md`：六个调查策略（`recent`、`deep`、`reviews`、`compare`、`needs`、`verify`）。
 - `tests/`：合约测试 `contract.mjs` 与 Playwright 离线界面测试 `smoke.py`。

@@ -4,7 +4,7 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-Baodating runs research from Mira's right rail. The default mode starts a dedicated session with the host's default agent in ~/Baodating-Research. The session uses model quota and a concurrency slot and is archived on completion. Linked mode includes excerpts from the last 1, 3 or 5 completed answers in a selected conversation (up to 3000 characters total). These excerpts go to the model and can remain in the archived transcript. Only current-session mode sends work to your active conversation.
+Baodating runs research from Mira's right rail. The default mode starts a dedicated session with the host's default agent in ~/Baodating-Research. The session uses model quota and a concurrency slot and stays available for follow-up questions until you choose “调查完毕” to archive it. Linked mode includes excerpts from the last 1, 3 or 5 completed answers in a selected conversation (up to 3000 characters total). These excerpts go to the model and can remain in the archived transcript. Only current-session mode sends work to your active conversation.
 
 The two background modes require desktop Mira (port from `MIRASIM_HOST_PORT`, defaulting to `4970`), the same local user, a compatible host-managed service and Node.js 20+ on PATH. Cancel in the waiting view. After 12 minutes the service requests a stop. If the host loses contact, check Mira before resubmitting. On Windows, if a plugin update fails with `EBUSY`, restart Mira and retry.
 

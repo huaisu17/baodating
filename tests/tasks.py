@@ -57,6 +57,7 @@ def run():
         page.click("#home")
         page.evaluate("finishFirst()")
         page.wait_for_selector("#taskNews:visible")
+        assert page.locator("#taskNews img").evaluate("img => img.naturalWidth > 0")
         assert page.input_value("#topic") == "还在输入的草稿"
         page.evaluate("""() => {
             const id=queueIds.shift();

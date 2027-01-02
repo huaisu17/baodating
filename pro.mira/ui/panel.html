@@ -7,7 +7,7 @@
 </head>
 <body>
 <header>
-  <button id="home" aria-label="返回调查首页"><img src="icon.png" alt=""><strong>包打听</strong><small id="version">1.4.0</small></button>
+  <button id="home" aria-label="返回调查首页"><img src="icon.png" alt=""><strong>包打听</strong><small id="version">1.4.1</small></button>
   <button id="following" title="持续追踪">追踪<span id="dueDot" hidden></span></button>
   <button id="history" data-icon="history" title="任务中心与历史">任务<span id="taskCount" hidden></span></button>
   <button id="help" data-icon="help" aria-label="使用说明"></button>
@@ -34,18 +34,10 @@
   <p>会将所选回答的节选（共最多 3000 字）交给独立调查模型。请避免选择含隐私信息的对话。</p>
 </section>
 <main>
-<div id="taskNews" class="line" role="status" hidden><button id="taskLink"></button><button id="dismissNews" aria-label="忽略提醒">×</button></div>
+<div id="taskNews" class="line" role="status" hidden><img src="report-ready.png" width="30" height="30" alt=""><button id="taskLink"></button><button id="dismissNews" aria-label="忽略提醒">×</button></div>
 <section id="form">
   <div class="hero">
-    <svg viewBox="0 0 168 90" aria-hidden="true">
-      <circle cx="111" cy="45" r="34" fill="#f8b65d"/>
-      <path d="M5 80 55 43 70 54 86 39 120 66 157 40 180 67V95H5" fill="#b8d6c0"/>
-      <path d="M0 89Q36 55 73 67T172 52V95H0" fill="#78a791"/>
-      <path d="M53 90Q128 60 170 72V95" fill="#31695d"/>
-      <g stroke="#2a6152" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M40 28q6-1 9 4 1-7 8-8M63 16q4-1 7 3 1-5 6-6"/></g>
-      <g transform="translate(101 52) rotate(-23)"><path d="M-26-9 26-4V4L-26 9Z" fill="#183e38"/><rect x="-30" y="-12" width="7" height="24" rx="2" fill="#e58740"/><path d="M1-6V6M20-5V5" stroke="#f8cd83" stroke-width="4"/></g>
-      <path d="M88 91 102 56 117 91M102 58V91" stroke="#183e38" stroke-width="4" fill="none"/><circle cx="102" cy="55" r="5" fill="#e58740" stroke="#183e38" stroke-width="2"/>
-    </svg>
+    <img src="listening.png" width="48" height="48" alt="">
     <h1>想打听点什么？</h1>
     <p>输入问题，查看结论和原文</p>
   </div>

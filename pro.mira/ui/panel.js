@@ -299,7 +299,7 @@ async function detectFocus(){
 function showBackground(reason='', forceStatus=false){
   const ready=Boolean(bridge),label=ready?'就绪':reason?'未连接':'检查中';
   const title=ready?(route==='linked'?'仅引用回答，后台独立执行':'无需打开工作会话'):reason?'后台服务不可用':'正在连接本机 Mira';
-  const hint=reason?reason.replace(/[。！]+$/,'')+'。请刷新重试，或点右上角「？」检查后台环境。也可切换到「当前会话」。':'可以单独选择模型。后台调查结束后自动归档，需要确认权限时请在 Mira 中处理。';
+  const hint=reason?reason.replace(/[。！]+$/,'')+'。请刷新重试，或点右上角「？」检查后台环境。也可切换到「当前会话」。':'可以单独选择模型。报告完成后可继续追问，点「调查完毕」归档，需要确认权限时请在 Mira 中处理。';
   $('sessionBar').dataset.state=ready?'ready':reason?'offline':'checking';
   $('connection').textContent=label;
   $('sessionTitle').textContent=title;
@@ -307,7 +307,7 @@ function showBackground(reason='', forceStatus=false){
   $('sessionDetail').setAttribute('aria-expanded',String(expanded));
   $('sessionHint').textContent=hint;
   $('sessionHint').hidden=!reason&&!expanded;
-  $('binding').textContent='消耗模型用量，后台会话结束后自动归档';
+  $('binding').textContent='消耗模型用量 · 点「调查完毕」归档';
   if(!active) pushStatus(label,title,forceStatus===true);
   syncButtons();
 }

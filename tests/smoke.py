@@ -61,6 +61,15 @@ def run():
         page.add_init_script(BRIDGE)
         page.goto((UI / "panel.html").as_uri())
         page.wait_for_load_state("networkidle")
+        viewport = page.viewport_size
+        for theme in ("dark", "light"):
+            page.emulate_media(color_scheme=theme)
+            page.set_viewport_size({"width": 360, "height": 640})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert page.evaluate("document.querySelector('#start').getBoundingClientRect().bottom <= innerHeight")
+            assert page.evaluate("Array.from(document.images).every(img => img.naturalWidth > 0)")
+            assert "自动归档" not in page.inner_text("#binding")
+        page.set_viewport_size(viewport)
         page.evaluate("connected=false")
         assert page.is_enabled("#start")
         assert page.is_hidden("#suggest")
