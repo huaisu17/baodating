@@ -15,6 +15,56 @@ ITEM = dict(title='Python 3.15 release',url='https://example.org/python',
 
 
 class ResearchTest(unittest.TestCase):
+    def test_topic_feeds(self):
+        def response(method, url, **kw):
+            self.assertEqual(method, 'GET')
+            host = url.split('/')[2]
+            if host in ('www.v2ex.com','www.ruanyifeng.com'):
+                return f'''<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+                    <title>Python in {host}</title><link rel="self" href="https://bad.example/"/>
+                    <link href="https://{host}/blog/issue-123#reply0"/>
+                    <published>2026-09-29T19:00:00Z</published>
+                    <updated>2026-10-20T19:00:00Z</updated></entry></feed>'''.encode()
+            return f'''<rss><channel><item><title>Python news {host}</title>
+                <link>https://{host}/article/1</link><pubDate>Wed, 30 Sep 2026 00:00:00 GMT</pubDate>
+                <description>&lt;b&gt;see&lt;/b&gt; https://bad.example/</description></item>
+                <item><link>https://evil.example/</link></item></channel></rss>'''.encode()
+        with patch('l30.http.request',side_effect=response) as request:
+            ids=list(http.TOPICS)
+            for group in (ids[:4],ids[4:]):
+                out=research.run(['Kotlin','Python'],today=TODAY,sources=group)
+                self.assertEqual({i['source'] for i in out['results']},set(group))
+                self.assertTrue(all(a['kept']==a['received']==1 for a in out['audit']))
+                self.assertTrue(all(i['date']=='2026-09-30' for i in out['results']))
+                self.assertTrue(all('bad.example' not in str(i) for i in out['results']))
+        self.assertEqual(request.call_count,8)
+
+    def test_papers_and_failure(self):
+        paper={'title':['Meeting summarization with AI'],'URL':'https://doi.org/10.0000/test',
+               'published':{'date-parts':[[2026,9,30]]}}
+        def response(method,url,**kwargs):
+            if url==http.TOPICS['sspai']:
+                raise TimeoutError()
+            self.assertEqual(url,http.crossref_url('meeting summarization','2026-09-01','2026-09-30'))
+            return {'message':{'items':[paper,{**paper,'published':{'date-parts':[[2026,9]]}},
+                                       {**paper,'URL':'https://doi.org.example/test'}]}}
+        with patch('l30.http.request',side_effect=response) as get:
+            out=research.run(['meeting summarization','AI'],today=TODAY,sources=['crossref','sspai'])
+        self.assertEqual(get.call_count,2)
+        self.assertEqual(out['audit'][0]['received'],1)
+        self.assertEqual(out['audit'][1]['status'],'error:TimeoutError')
+        self.assertEqual(out['results'][0]['url'],paper['URL'])
+
+    def test_closed_source_list(self):
+        with patch('l30.http.build_opener',side_effect=AssertionError('unexpected network')):
+            for ids in [[],['bad'],['v2ex','v2ex'],list(http.TOPICS)[:5],['python'],['https://example.org']]:
+                with self.assertRaises(ValueError):
+                    research.run(['test'],sources=ids)
+            for url in (http.crossref_url('test','2026-09-01','2026-09-30')+'&key=test',
+                        http.TOPICS['openai']+'?url=x','https://api.crossref.org/works?query=search'):
+                with self.assertRaises(ValueError):
+                    http.request('GET',url,timeout=1)
+
     def test_optional_streams(self):
         repo='python/cpython'
         root='https://github.com/'+repo+'/'

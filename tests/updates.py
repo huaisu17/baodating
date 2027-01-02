@@ -7,7 +7,21 @@ from smoke import BRIDGE, OUTPUT, UI
 def test_sources(page):
     page.fill('#topic','VS Code 最近发布了哪些新功能？')
     assert page.is_hidden('#publicSources')
+    page.click('#engineRow summary')
     page.check('#engine')
+    assert 'GitHub Changelog' in page.inner_text('#sourcePreview')
+    page.select_option('#method','reviews')
+    assert '少数派' in page.inner_text('#sourcePreview')
+    page.select_option('#method','auto')
+    page.select_option('#sourcePreset','custom')
+    page.click('#start')
+    assert page.evaluate("!window.serviceJob && !calls.length")
+    for source in ['v2ex','sspai','oschina','weekly']:
+        page.check(f'#customSources input[value={source}]')
+    assert page.is_disabled('#customSources input[value=openai]')
+    page.uncheck('#customSources input[value=weekly]')
+    assert page.is_enabled('#customSources input[value=openai]')
+    page.select_option('#sourcePreset','smart')
     page.fill('#publicRepo','https://github.com/example/test')
     page.click('#start')
     assert page.evaluate("!window.serviceJob && !calls.length")
@@ -20,10 +34,46 @@ def test_sources(page):
     page.screenshot(path=OUTPUT/'public-sources.png',full_page=True)
     page.click('#start')
     page.wait_for_function('!!window.serviceJob')
-    assert page.evaluate("""serviceJob.publicEngine && serviceJob.mode==='recent' && serviceJob.feed==='node'
+    assert page.evaluate("""serviceJob.publicEngine && serviceJob.mode==='auto' && serviceJob.feed==='node'
+                          && serviceJob.sources
                           && serviceJob.repo==='microsoft/vscode' && serviceJob.budget===0""")
     page.click('#home')
     assert not page.input_value('#publicRepo') and not page.input_value('#releaseFeed')
+
+
+def test_coverage(page):
+    page.evaluate(SAMPLE)
+    page.evaluate("""async () => {
+      const job=structuredClone(mockData.get('job.bdt-evidence110'));
+      const id='bdt-coverage130';
+      const {ranked}=job.result.pool;
+      const {result,...meta}=job;
+      mockData.set('job.'+id,{...meta,id,publicEngine:true,sources:'v2ex,sspai,hackernews,ithome'});
+      const pool=await rankEvidence({id,rows:ranked,calls:[]},{space});
+      const [a,b]=pool.ranked.map(r=>r.ref);
+      const audit=['v2ex','sspai','hackernews','ithome'].map((source,i)=>({
+        query:'AI',source,status:i===2?'error:TimeoutError':'ok',
+        received:[50,10,0,60][i],in_window:[34,9,0,55][i],kept:[4,0,0,3][i]}));
+      await deliver({id,title:'多源调查 · 离线演示',methods:['reviews'],summary:result.summary,
+        limits:result.limits,usage:result.usage,findings:[{claim:'高频工作流节约时间',refs:[a,b],
+        supportRefs:[a],counterRefs:[b]}],audit},{space});
+      openJob(mockData.get('job.'+id));
+    }""")
+    assert page.locator('.trace').first.evaluate('(n)=>n.open')
+    trace=page.locator('.trace').first.inner_text()
+    assert '公开源 4 路 · 2 路匹配 · 1 路异常' in trace
+    assert '未匹配' in page.locator('.sourceLine',has_text='少数派').inner_text()
+    assert '请求失败' in page.locator('.sourceLine',has_text='Hacker News').inner_text()
+    page.click('.sourceRaw summary')
+    assert '返回 50 / 窗口内 34 / 保留 4' in page.inner_text('.sourceRaw')
+    page.click('.sourceRaw summary')
+    page.get_by_text('复制 Markdown',exact=True).click()
+    assert 'Hacker News · 请求失败' in page.evaluate('copied')
+    for width in (254,370):
+        page.set_viewport_size({'width':width,'height':800})
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.evaluate("window.scrollTo(0,0)")
+    page.screenshot(path=OUTPUT/'coverage.png')
 
 
 def test_reviews(page):
@@ -100,6 +150,7 @@ if __name__=='__main__':
         page.reload(wait_until='networkidle')
         test_reviews(page)
         test_export(page)
+        test_coverage(page)
         assert not errors,errors
         browser.close()
         print('PASS: optional sources, automatic review notifications and portable HTML')

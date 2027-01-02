@@ -208,21 +208,66 @@ function renderFindings(audit,brief,md){
 }
 
 function publicName(source){
-  return ({hackernews:'Hacker News',devto:'DEV',releases:'GitHub Releases',issues:'GitHub Issues',rss:'官方 RSS'})[source]||'其他';
+  return ({hackernews:'Hacker News',devto:'DEV',releases:'GitHub Releases',issues:'GitHub Issues',rss:'官方 RSS',
+    v2ex:'V2EX',sspai:'少数派',ithome:'IT之家',oschina:'开源中国',openai:'OpenAI News',huggingface:'Hugging Face',
+    changelog:'GitHub Changelog',weekly:'阮一峰周刊',crossref:'Crossref'})[source]||'其他';
 }
-function trace(r) {
-  if (!r.methods?.length) return [];
-  const lines=['调查方法 · '+r.methods.map(nameOf).join('、')];
-  if (r.fallback) lines.push('未使用脚本 · '+r.fallback);
+function coverageSummary(rows){
+  const groups=new Map();
+  for(const row of rows){
+    if(!groups.has(row.source)) groups.set(row.source,[]);
+    groups.get(row.source).push(row);
+  }
+  let matched=0,failed=0;
+  const lines=[];
+  for(const [source,receipts] of groups){
+    const hits=receipts.reduce((sum,r)=>sum+r.kept,0);
+    const error=receipts.every(r=>r.status.startsWith('error'));
+    const partial=!error&&receipts.some(r=>r.status!=='ok');
+    if(error||partial) failed++;
+    if(hits) matched++;
+    const state=error?'请求失败':partial?'部分失败':hits?'有匹配':'未匹配';
+    const label=source==='rss'?receipts[0].query==='node'?'Node.js RSS':'Python RSS':publicName(source);
+    lines.push({label,state,hits,warning:error||partial});
+  }
+  return {title:'公开源 '+groups.size+' 路 · '+matched+' 路匹配'+(failed?' · '+failed+' 路异常':''),lines};
+}
+function renderTrace(r,md) {
+  if(!r.methods?.length) return;
+  const heading='调查方法 · '+r.methods.map(nameOf).join('、');
+  md.push(heading);
+  if(!r.audit?.length&&!r.fallback) return;
+  const detail=el('details','','trace');
+  detail.open=Boolean(r.fallback||r.audit?.some(x=>x.status!=='ok'));
+  out.append(detail);
   if (r.audit?.length) {
-    lines.push('last30days 5.1.2 · 会话回传，合并前统计');
+    const coverage=coverageSummary(r.audit);
+    detail.append(el('summary',heading+' · '+coverage.title));
+    md.push(coverage.title);
+    for(const {label,state,hits,warning} of coverage.lines){
+      const row=el('div','','sourceLine');
+      const info=state+(hits?' · '+hits+' 条':'');
+      row.append(el('strong',label),el('span',info,warning?'warning':hits?'matched':''));
+      detail.append(row);
+      md.push('- '+label+' · '+info);
+    }
+    const note='按会话回执统计，跨关键词合并前的条数可能包含重复材料。';
+    const raw=el('details','','sourceRaw');
+    raw.append(el('summary','查看逐项回执 · last30days 5.1.2'));
+    detail.append(el('small',note),raw);
+    md.push(note);
     for(const x of r.audit) {
       const src=publicName(x.source);
       const state=x.status==='ok'?'完成':x.status==='partial'?'部分失败':'请求失败';
-      lines.push(src+' · '+x.query+' · '+state+' · 返回 '+x.received+' / 窗口内 '+x.in_window+' / 保留 '+x.kept);
+      const line=src+' · '+x.query+' · '+state+' · 返回 '+x.received+' / 窗口内 '+x.in_window+' / 保留 '+x.kept;
+      raw.append(el('div',line));
+      md.push(line);
     }
+  }else{
+    const message='未使用脚本 · '+r.fallback;
+    detail.append(el('summary',heading),el('div',message));
+    md.push(message);
   }
-  return lines;
 }
 function showPool(pool,md,strategy,target=out,provisional=false){
   const {ranked,stats,calls,estimated,over}=pool;
@@ -334,14 +379,8 @@ function openJob(job) {
   if(job.strategy) md.push('调查策略 · '+strategies.describe(job.strategy));
   if(layout==='evidence'&&r.pool) showPool(r.pool,md,job.strategy);
   out.append(el('div',r.summary,'card lead'));
-  const lines=trace(r);
-  if (lines.length>1) {
-    const detail=el('details','','trace');
-    detail.open=Boolean(r.fallback || r.audit?.some(x=>x.status!=='ok'));
-    detail.append(el('summary',lines[0]+(r.audit?.length?' · last30days':'') ),...lines.slice(1).map(l=>el('div',l)));
-    out.append(detail);
-  }
-  md.push(r.summary,...lines);
+  md.push(r.summary);
+  renderTrace(r,md);
   const audit=inspectReport(job);
   const quality=el('details','','quality');
   const disclaimer='来源类型和立场由模型标注。多站支持表示至少两个域名有日期有效的支持材料。检查只核对回传记录，未重新访问原文。';

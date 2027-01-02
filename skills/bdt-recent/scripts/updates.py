@@ -1,5 +1,6 @@
 """One public page per chosen stream. No redirects, keys or arbitrary feeds."""
 import re
+from html import unescape
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
@@ -42,18 +43,63 @@ def github(repo, kind):
 
 
 def rss(feed):
-    url = http.FEEDS[feed]
+    url = http.FEEDS.get(feed) or http.TOPICS[feed]
     data = http.request('GET', url, timeout=8).decode('utf-8-sig')
     if re.search(r'<!DOCTYPE|<!ENTITY', data, re.I):
         raise ValueError('Unexpected XML declaration')
-    channel = ElementTree.fromstring(data).find('channel')
-    if channel is None:
-        raise ValueError('Expected RSS channel')
+    root = ElementTree.fromstring(data)
+    atom = root.tag == '{http://www.w3.org/2005/Atom}feed'
+    if atom:
+        entries = root.findall('{*}entry')
+    else:
+        channel = root.find('channel')
+        if channel is None:
+            raise ValueError('Expected RSS or Atom')
+        entries = channel.findall('item')
     rows = []
-    for item in channel.findall('item')[:30]:
-        link = (item.findtext('link') or '').strip()
-        if not link.startswith('https://' + urlsplit(url).netloc + '/'):
+    hosts = {urlsplit(url).netloc}
+    if feed == 'changelog':
+        hosts.add('github.blog')
+    for item in entries[:30 if feed in http.FEEDS else 60]:
+        if atom:
+            link = next((e.get('href','') for e in item.findall('{*}link')
+                         if e.get('rel','alternate') == 'alternate'), '')
+            day = published(item.findtext('{*}published'))
+            summary = item.findtext('{*}summary') or item.findtext('{*}content')
+        else:
+            link = item.findtext('link') or ''
+            day = published(item.findtext('pubDate'), rss=True)
+            summary = item.findtext('description')
+        link = link.strip()
+        if feed == 'weekly' and link.startswith('http://www.ruanyifeng.com/'):
+            link = 'https://' + link[7:]
+        if not any(link.startswith('https://' + host + '/') for host in hosts):
             continue
-        rows.append(dict(title=item.findtext('title'), url=link,
-                         date=published(item.findtext('pubDate'), rss=True)))
+        if feed == 'v2ex':
+            link = link.partition('#')[0]
+        snippet = unescape(re.sub(r'<[^>]*>', ' ', (summary or '')[:3000]))
+        snippet = re.sub(r'https?://\S+', ' ', snippet)
+        rows.append(dict(title=item.findtext('{*}title'), url=link, date=day,
+                         text=' '.join(snippet.split())[:360]))
+    if entries and not rows:
+        raise ValueError('No recognized article links')
+    return rows
+
+
+def crossref(query, start, end):
+    data = http.request('GET', http.crossref_url(query, start, end), timeout=8)
+    items = data['message']['items']
+    if not isinstance(items, list):
+        raise ValueError('Invalid Crossref response')
+    rows = []
+    for item in items[:20]:
+        try:
+            url = item['URL']
+            parts = item['published']['date-parts'][0]
+            # A year or month alone cannot establish inclusion in the requested window.
+            if len(parts) == 3 and url.startswith('https://doi.org/'):
+                rows.append(dict(title=item['title'][0], url=url,
+                                 date=datetime(*parts).date().isoformat()))
+        except (KeyError, IndexError, ValueError, TypeError, AttributeError, OverflowError):
+            continue
     return rows

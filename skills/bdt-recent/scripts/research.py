@@ -1,5 +1,6 @@
 """Baodating adapter for last30days v5.1.2. Python 3.10+, standard library."""
 import argparse
+from copy import copy
 import json
 import re
 import sys
@@ -14,6 +15,7 @@ import updates
 
 VERSION = 'last30days/5.1.2'
 SOURCES = ('hackernews', 'devto')
+AVAILABLE = (*SOURCES, *http.TOPICS, 'crossref')
 PUBLIC = re.compile(r'[\w .+#-]{1,90}')
 MAX_ROWS = 60
 
@@ -21,18 +23,24 @@ MAX_ROWS = 60
 def collect(source, query, start, end):
     """Never convert an upstream error to a successful zero-hit search."""
     try:
-        if source in updates.http.GITHUB:
+        if source in http.GITHUB:
             return updates.github(query, source), 'ok'
+        if source in http.TOPICS:
+            return updates.rss(source), 'ok'
+        if source == 'crossref':
+            return updates.crossref(query, start, end), 'ok'
         if source == 'rss':
             return updates.rss(query), 'ok'
         if source == 'hackernews':
             payload = hackernews.search_hackernews(query, start, end, 'quick')
             rows = hackernews.parse_hackernews_response(payload, query)
-        else:
+        elif source == 'devto':
             tag = devto.normalize_tag(query)
             payload = devto.search_devto(query, start, end, depth='quick',
                                         tags=[tag] if 2 <= len(tag) <= 30 else [])
             rows = devto.parse_devto_response(payload, query)
+        else:
+            raise ValueError('Unknown source')
         error = 'error' in payload or payload.get('errors') or payload.get('partial_error')
         return rows, 'partial' if error and rows else 'error' if error else 'ok'
     except Exception as exc:
@@ -67,7 +75,20 @@ def normalize(row, source, start, end):
         metadata={'discussion':text(row.get('hn_url'),180)})
 
 
-def run(queries, days=30, *, today=None, extra=None, fetch=collect, repo='', feed=''):
+def rank_topic(items, queries, end, days):
+    # Fetch a subscription once. Score all aliases locally, keeping the strongest match.
+    best = {}
+    for term in queries:
+        scored = signals.annotate_stream([copy(i) for i in items], term, 'strict_recent', end, days)
+        for item in scored:
+            if item.local_relevance <= 0:
+                continue
+            if item.url not in best or item.local_rank_score > best[item.url].local_rank_score:
+                best[item.url] = item
+    return sorted(best.values(), key=lambda item: item.local_rank_score, reverse=True)
+
+
+def run(queries, days=30, *, today=None, extra=None, fetch=collect, repo='', feed='', sources=None):
     queries = list(dict.fromkeys(q.strip() for q in queries))
     if not 1 <= len(queries) <= 3 or not all(PUBLIC.fullmatch(q) and re.search(r'\w',q) for q in queries):
         raise ValueError('Use 1 to 3 short public keywords')
@@ -77,13 +98,19 @@ def run(queries, days=30, *, today=None, extra=None, fetch=collect, repo='', fee
         http.github_url(repo, 'issues')
     if feed and feed not in http.FEEDS:
         raise ValueError('Unsupported official feed')
-    if extra is not None and (repo or feed):
+    if extra is not None and (repo or feed or sources is not None):
         raise ValueError('Offline data cannot be combined with online sources')
+    selected = SOURCES if sources is None else tuple(sources)
+    if (not 1 <= len(selected) <= 4 or len(set(selected)) != len(selected)
+            or any(s not in AVAILABLE for s in selected)):
+        raise ValueError('Choose 1 to 4 distinct supported sources')
     until = today or datetime.now(updates.UTC8).date()
     start, end = (until-timedelta(days=days-1)).isoformat(), until.isoformat()
     streams, audit, units = {}, [], []
     if extra is None:
-        requests = [(q,SOURCES) for q in queries]
+        repeated = tuple(s for s in selected if s in SOURCES)
+        requests = [(q,repeated) for q in queries] if repeated else []
+        requests.extend((queries[0],(src,)) for src in selected if src not in SOURCES)
         if repo:
             requests.append((repo,tuple(http.GITHUB)))
         if feed:
@@ -102,11 +129,14 @@ def run(queries, days=30, *, today=None, extra=None, fetch=collect, repo='', fee
     for i,src,rows,state in batches:
         query = requests[i][0]
         items = [v for row in rows[:MAX_ROWS] if (v:=normalize(row,src,start,end))]
-        ordered = signals.annotate_stream(items, query, 'strict_recent', end, days)
+        if src in http.TOPICS:
+            ordered = rank_topic(items, queries, end, days)
+        else:
+            ordered = signals.annotate_stream(items, query, 'strict_recent', end, days)
         relevant = [x for x in ordered if x.local_relevance > 0]
         # Two versions of a product often have almost identical release notes.
         # Distinct canonical release/issue URLs identify separate events.
-        if src in ('releases','issues','rss'):
+        if src in ('releases','issues','rss','crossref') or src in http.TOPICS:
             by_url = {}
             for item in relevant:
                 by_url.setdefault(item.url, item)
@@ -133,6 +163,7 @@ def main():
     parser.add_argument('--query',action='append',required=True)
     parser.add_argument('--days',type=int,default=30)
     parser.add_argument('--repo',default='',help='Public GitHub owner/repository')
+    parser.add_argument('--sources',help='Comma-separated list of up to four public source IDs')
     parser.add_argument('--feed',choices=tuple(http.FEEDS),default='')
     parser.add_argument('--offline',action='store_true',help='Rank JSON rows from stdin without network')
     args=parser.parse_args()
@@ -146,7 +177,8 @@ def main():
                 raise ValueError('Expected a JSON list')
         else:
             data=None
-        result=run(args.query,args.days,extra=data,repo=args.repo,feed=args.feed)
+        sources = args.sources.split(',') if args.sources is not None else None
+        result=run(args.query,args.days,extra=data,repo=args.repo,feed=args.feed,sources=sources)
     except ValueError as exc:
         parser.error(str(exc))
     sys.stdout.buffer.write((json.dumps(result,ensure_ascii=False)+'\n').encode('utf8'))

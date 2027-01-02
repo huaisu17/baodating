@@ -10,9 +10,15 @@ The two background modes require desktop Mira (port from `MIRASIM_HOST_PORT`, de
 
 > **Works without Personal Plus.** Keep the default **Web only** (`仅网页`) mode to use all six research workflows using your session's web search. Personal Plus users can opt in to **Live Data** (`全网数据`) with selectable soft budget tiers (`0.10` / `0.30` / `1.00` credits).
 
+## 1.3.0 · Source selection and coverage
+
+All six workflows support opt-in public sources. Choose a preset, use local keyword and method matching, or select up to four sources. Preview the selection before submitting. Templates save the resolved list. Automatic reviews stay web-only.
+
+New subscriptions include V2EX, SSPAI, IT Home, OSChina, OpenAI News, Hugging Face, GitHub Changelog and Ruan Yifeng's weekly. Each scans up to 60 recent entries locally. Crossref returns up to 20 publication records for the first search term. Check the original publication before citing it. Expand the report's method row to see matches, empty results, partial failures and per-source counts.
+
 ## 1.2.0 · Public updates, review alerts and HTML briefs
 
-- With last30days enabled, optionally specify one public GitHub repository (owner/repo) and a Python or Node.js release feed. Auto then selects Recent. GitHub receives the repository name. The job retains the selection in history. Templates and automatic reviews omit it.
+- With last30days enabled, optionally specify one public GitHub repository (owner/repo) and a Python or Node.js release feed. GitHub receives the repository name. The job retains the selection in history. Templates and automatic reviews omit it.
 - Each optional stream reads at most 30 entries without credentials. Releases use publication dates and include flagged prereleases. Issues use creation dates and exclude pull requests. Check for failed requests and incomplete coverage in the report.
 - Local comparisons flag changes in numbers, negation, references and stance. Matching claims and citations with complete evidence can skip the unread alert for automatic reviews. Reviews still use model quota. Changes to the underlying pages can go undetected.
 - Expand **导出 HTML 简报** on structured reports to download a printable offline brief with optional links. If downloads are blocked, copy the HTML and save as a UTF-8 .html file. Check all text and links before sharing.
@@ -81,7 +87,7 @@ The agent sends up to 90 candidate records and call receipts to bdt_rank_v3. The
 
 ## Public-source research
 
-Select **近期动态** or let Auto choose it. With the optional last30days setting enabled (off by default), the session agent is instructed to run the bundled Python 3.10+ script, sending short public terms to Hacker News (Algolia) and DEV. This also applies in Web only mode. Uncheck the option to use only the session's search tools. The agent may need permission to execute Python. With missing runtime, skill path, or permission, it should use web search and report the fallback. Open the report's method row for agent-reported per-query counts. Counts describe adapter results before cross-source fusion. They are not independent verification of tool activity.
+Enable last30days in **调查来源** to request the bundled Python 3.10+ script. Only selected keyword services (Hacker News via Algolia, DEV and Crossref) receive short public terms. This option is off by default and also works in Web only mode. If the runtime, skill path or permission is missing, the agent should use web search and report the fallback. Counts come from the agent's receipts before merging results and may include duplicates.
 
 This release embeds selected MIT-licensed [last30days v5.1.2](https://github.com/mvanhorn/last30days-skill/releases/tag/v5.1.2) modules for retrieval, scoring, deduplication and rank fusion. It omits the upstream CLI, credential handlers and other providers. See [provenance](skills/bdt-recent/UPSTREAM.md). Other modes still use Baodating's own workflows.
 

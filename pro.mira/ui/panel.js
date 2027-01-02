@@ -447,6 +447,7 @@ function dataMode(value) {
   $('cost').textContent=live==='domestic'?'先查价，每站最多一页。预算不能硬性封顶，无权限时改查网页。':live?'全网数据按次计费，预算不能强制封顶。无权限时改查网页。':'无需个人 Plus，不调用付费全网数据。';
 }
 function count() {
+  strategies.picker.refresh();
   $('count').textContent=$('topic').value.length+' / 600';
   $('example').hidden=route!=='independent'||Boolean($('topic').value);
 }
@@ -492,14 +493,19 @@ async function submit(kind) {
     domestic:live==='domestic',counter:$('counter').checked,budget:live==='domestic'?0.034:live?Number($('budget').value):0};
   const strategy=kind==='investigate'&&strategies.snapshot();
   if(params.publicEngine){
+    params.sources=strategies.picker.selection();
+    if(!params.sources){
+      $('engineRow').open=true;
+      return notice('请自选 1 至 4 个公开源，或切换到智能匹配。');
+    }
     const repo=$('publicRepo').value.trim(),feed=$('releaseFeed').value;
     if(repo&&(!/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_][a-z0-9_.-]{0,99}$/i.test(repo)||repo.includes('..')||repo.endsWith('.git'))){
+      $('engineRow').open=true;
       $('publicRepo').focus();
       return notice('请填写公开仓库的 owner/repo，例如 microsoft/vscode。不要填写网址、密钥或私有仓库。');
     }
     if(repo) params.repo=repo;
     if(feed) params.feed=feed;
-    if((repo||feed)&&params.mode==='auto') params.mode='recent';
   }
   if(strategy) params.strategy=strategy;
   const job={...params,kind,version:3,center:true,at:Date.now()};
@@ -1108,8 +1114,8 @@ function helpPage() {
     '展开「预览交接摘要」核对内容，也可取消附上链接。摘要在本地生成，最多选 6 个原文链接，优先覆盖各条发现并保留反例。导入的原回答仍可复制 Markdown。',
     '展开「导出 HTML 简报」可保存全部发现和引用说明。若下载未启动，请复制源码保存为 .html 文件。分享前请先检查内容和网址。');
   group('如何补充公开更新？',
-    '勾选 last30days 后，智能体可用 Python 3.10+ 查询 Hacker News 和 DEV。选填公开仓库后会匿名查 GitHub 发布和 Issues 各一页，也可选 Python 或 Node.js 官方 RSS。仓库名和订阅只用于本次调查，历史中保留任务设置。',
-    '每类附加来源最多读取前 30 条。GitHub Issues 会滤除合并请求，用户反馈需要单独核实。缺少脚本权限或请求失败时，请展开报告的调查方法核对执行情况。');
+    '展开「调查来源」勾选 last30days，六种方法都可用。智能匹配按问题和方法在本地选择，模板保存当前匹配出的来源。也可自选 1 至 4 个来源。Hacker News、DEV 和 Crossref 会收到公开关键词。其余订阅由 Python 3.10+ 读取后在本地筛选。',
+    '可以另填公开仓库查 GitHub 发布和 Issues，或选 Python、Node.js 官方 RSS。附加项不存进模板。每路最多读取 30 条，其他资讯订阅最多 60 条。Crossref 仅检索论文元数据。展开报告的调查方法可核对各路回执，未匹配只代表本次样本没有命中。');
   group('三种模式有什么区别？',
     '独立调查不读取工作会话。关联会话只在提取选题或调查时读取选中的回答，排队时以实际执行时的内容为准。发送前请核对引用来源。',
     '当前会话直接向已连接的窗口发送任务，沿用该会话的模型。连接状态只确认发送目标，无法验证会员或搜索权限。');

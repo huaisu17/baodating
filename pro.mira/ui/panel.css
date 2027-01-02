@@ -70,7 +70,9 @@ select{padding:4px;background:var(--soft);font-weight:500}option{background:var(
 #copyBox{height:170px;background:var(--card);padding:10px;border:1px solid var(--edge)}
 @media(max-width:340px){header,main{padding-inline:10px}.hero svg{width:40%}.hero{padding:10px}h1{font-size:18px}}
 @media(max-width:267px){.hero svg{display:none}.segments button{padding:5px}.segments svg{display:none}header{gap:1px}#home{font-size:15px}}
-#engineRow{margin:10px 2px}
+#engineRow summary{cursor:pointer;color:var(--sub)}
+#sourceSummary{color:var(--accent);margin-left:10px;font-weight:600}
+#engineRow>label{margin-top:10px}
 #engineRow label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
 #engineRow input{accent-color:var(--accent);margin:0}
 #engineRow p{margin-top:2px}
@@ -78,9 +80,19 @@ select{padding:4px;background:var(--soft);font-weight:500}option{background:var(
 #publicSources label{margin:10px 0 5px}
 #publicSources select,#publicSources input{display:block;width:100%;margin:4px 0 6px;box-sizing:border-box;border:1px solid var(--edge);border-radius:8px;background:var(--card);color:var(--ink);padding:8px;font:inherit;font-size:13px}
 #publicSources small{display:block}
+#sourcePreview{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+#sourcePreview span{padding:3px 7px;border-radius:6px;font-size:12px;color:var(--accent);background:var(--tint)}
+#customSources{display:grid;grid-template-columns:repeat(auto-fit,minmax(119px,1fr));gap:6px;margin:9px 0}
+#customSources input,#customSources label{margin:0;width:auto;padding:0}
 .trace{background:var(--soft);border-radius:10px;padding:10px 12px;margin:9px 0;font-size:12px}
 .trace summary{cursor:pointer;color:var(--accent);font-weight:600}
 .trace div{margin-top:6px}
+.sourceLine{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sourceLine span{border-radius:6px;padding:2px 7px;color:var(--sub);background:var(--card)}
+.sourceLine .warning{color:var(--warn);background:var(--warm)}
+.sourceLine .matched{color:var(--accent);background:var(--tint)}
+.trace>small{display:block;margin:9px 0}
+.sourceRaw{padding-top:7px;border-top:1px solid var(--edge)}
 .importPreview,.importedSources{max-height:270px;overflow:auto}
 .sourceUrl{display:block;color:var(--accent);text-align:left;width:100%;margin-top:8px;overflow-wrap:anywhere}
 .sourceUrl small{display:block;color:var(--sub)}
@@ -110,7 +122,7 @@ select{padding:4px;background:var(--soft);font-weight:500}option{background:var(
 #contextPicker label{margin:0;font-size:12px}
 #other .stop{color:var(--warn);margin:10px 0}
 #other .runState{padding:10px 12px;border-radius:9px;background:var(--tint);color:var(--accent)}
-#modelBox{background:var(--card);border:1px solid var(--edge);border-radius:12px;margin-top:7px;padding:8px 12px;font-size:13px}
+#modelBox,#engineRow{background:var(--card);border:1px solid var(--edge);border-radius:12px;margin-top:7px;padding:8px 12px;font-size:13px}
 #modelBox summary{cursor:pointer;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #modelSummary{color:var(--accent);margin-left:10px;font-weight:600}
 #modelBox .line{margin-top:9px}

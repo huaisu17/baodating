@@ -14,12 +14,17 @@ function execution(job,a) {
       (job.mode!=='auto' && (methods.length!==expected.length || expected.some(id=>!methods.includes(id))))) {
     throw Error('请用 methods 数组回传实际方法编号，手选方法须完整匹配 '+expected.join('、'));
   }
-  if (!methods.includes('recent')) return {methods};
+  if (!methods.includes('recent')&&!job.sources) return {methods};
   if (!job.publicEngine) return {methods,fallback:'本次未启用公开源脚本'};
-  if(Array.isArray(a.audit)&&a.audit.length>9) throw Error('公开源回执超过 9 条');
-  const audit=list(a.audit,9).map(row=>{
+  // Two keyword sources x three terms, two single requests, repository pair and one release feed.
+  const selected=(job.sources??'hackernews,devto').split(',');
+  const repeated=selected.filter(s=>['hackernews','devto'].includes(s));
+  const once=selected.filter(s=>!repeated.includes(s));
+  const allowed=[...selected,'releases','issues','rss'];
+  if(Array.isArray(a.audit)&&a.audit.length>11) throw Error('公开源回执超过 11 条');
+  const audit=list(a.audit,11).map(row=>{
     const query=clean(row?.query,140);
-    if (!query || !['hackernews','devto','releases','issues','rss'].includes(row.source) ||
+    if (!query || !allowed.includes(row.source) ||
         !/^(ok|partial|error(:[A-Za-z]+)?)$/.test(row.status) ||
         ![row.received,row.in_window,row.kept].every(n=>Number.isInteger(n)&&n>=0&&n<=10000) ||
         row.received<row.in_window || row.in_window<row.kept) throw Error('请原样提供脚本 audit');
@@ -27,12 +32,16 @@ function execution(job,a) {
     return {query,source,status,received,in_window,kept};
   });
   if (audit.length) {
-    const base=audit.filter(r=>r.source==='hackernews'||r.source==='devto');
-    if(!base.length||base.length>6) throw Error('请提供 1 至 3 组关键词的运行记录');
-    for (const q of new Set(base.map(r=>r.query))) {
+    const base=audit.filter(r=>repeated.includes(r.source));
+    const terms=new Set(base.map(r=>r.query));
+    if(repeated.length&&(!terms.size||terms.size>3)) throw Error('请提供 1 至 3 组关键词的运行记录');
+    for (const q of terms) {
       const rows=base.filter(r=>r.query===q);
-      if (rows.length!==2 || rows[0].source===rows[1].source) throw Error('请同时提供两个来源的运行记录');
+      if(rows.length!==repeated.length||new Set(rows.map(r=>r.source)).size!==repeated.length) throw Error('关键词来源回执不完整');
     }
+    const single=audit.filter(r=>once.includes(r.source));
+    if(single.length!==once.length||new Set(single.map(r=>r.source)).size!==once.length||
+       single.some(r=>r.query!==single[0].query||(terms.size&&!terms.has(r.query)))) throw Error('公开源回执与本次组合不一致');
     for(const [src,expected] of [['releases',job.repo],['issues',job.repo],['rss',job.feed]]){
       const records=audit.filter(row=>row.source===src);
       if(records.length!==(expected?1:0)||(expected&&records[0].query!==expected)) throw Error('附加来源回执与本次设置不一致');
@@ -169,21 +178,34 @@ function rankRows(rows,job,calls) {
   }).sort((a,b)=>b.score-a.score || b.date.localeCompare(a.date));
   const groups=[];
   for (const row of ordered) {
-    const answer=row.src==='zhihu' && row.url.includes('/answer/');
+    const distinct=(row.src==='zhihu' && row.url.includes('/answer/'))||
+      /^https?:\/\/(?:github\.com\/[^/]+\/[^/]+\/(?:issues|releases)\/|doi\.org\/)/i.test(row.url);
+    const headline=row.title.toLowerCase().replace(/^(?:【转载】|转载[：:]|转自[：:]|\[转载\])\s*/,'').replace(/\s+/g,'');
+    // Do not group nearly identical announcements with different versions or polarity.
+    const markers=(headline.match(/\d+(?:\.\d+)*|不|无|未|没有|否|never|not/g)||[]).join('|');
     const tokens=terms(row.title);
     const same=groups.find(g=>{
-      if (answer || g.answer) return false;
+      if (distinct || g.distinct || markers!==g.markers) return false;
+      if(headline.length>=12&&headline===g.headline&&row.url.split('/')[2]!==g.row.url.split('/')[2]) return true;
       const n=overlap(tokens,g.tokens);
       return n>=7 && n/(tokens.size+g.tokens.size-n)>=0.88;
     });
     if (same) {stats.duplicates++;same.copies++;continue}
-    groups.push({row,tokens,answer,copies:0});
+    groups.push({row,tokens,distinct,headline,markers,copies:0});
   }
   stats.unique=groups.length;
   // Reserve one candidate per channel before filling the remaining slots by score.
   const first=new Map();
   for (const g of groups) if (!first.has(g.row.src)) first.set(g.row.src,g);
   const keep=new Set(first.values());
+  // Reserve up to half the shortlist for high-scoring articles from different domains.
+  const host=g=>g.row.url.split('/')[2].replace(/^www\./,'');
+  const domains=new Set([...keep].map(host));
+  const cutoff=(groups[11]?.row.score||0)-8;
+  for(const g of groups){
+    if(keep.size>=6||g.row.score<cutoff) break;
+    if(!domains.has(host(g))){keep.add(g);domains.add(host(g))}
+  }
   for (const g of groups) if (keep.size<12) keep.add(g);
   const ranked=groups.filter(g=>keep.has(g)).map(({row,copies},i)=>({...row,ref:'E'+(i+1),copies}));
   return {...bill,stats,ranked};

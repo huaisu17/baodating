@@ -8,8 +8,8 @@
 2. scripts/l30 的 hackernews 和 devto 保留上游搜索与解析代码，截去评论深挖部分。health 只保留状态常量。rerank 只保留主题词清理相关代码。没有接入 Reddit 搜索、X、YouTube、浏览器账户、付费服务、外部模型重排或原版交互式安装步骤。
 3. 原样引入 dates、query、cjk、relevance、reddit_refs、entity_extract、schema、dedupe、signals、fusion 和包初始化代码。保留 reddit_refs 用于上游通用 URL 归并逻辑。仅支持 Python 路径，未启用 Rust 加速。
 4. 自编的 research.py 并发获取公开结果，按 UTC+8 日期计算含当日的区间，过滤无日期、越界、无效链接和无相关性条目。上游 signals.annotate_stream 评分，社区结果由 dedupe.dedupe_items 组内去重，附加来源按原文链接去重，fusion.weighted_rrf 合并排序，最多输出 12 条候选。时区边界需结合原文确认。面板展示的证据由模型审阅和选取。
-5. http、fetch_memo、log 和 rust_accel 为本项目替换模块。仅允许 Hacker News、DEV、GitHub 公开仓库发布与 Issues、Python 和 Node.js 官方发布订阅的指定 HTTPS GET 接口，关闭跳转，不加载账户与浏览器配置，不缓存检索词。模型的网页和 Mira 全网数据请求独立遵循其宿主规则。
-6. updates.py 为包打听编写的可选适配器。只查询明确指定的仓库和官方订阅，分别读取前 30 条。按发布日或 Issue 创建日过滤，排除拉取请求和草稿，保留预发布标记。每路单独记录运行结果。
+5. http、fetch_memo、log 和 rust_accel 为本项目替换模块。仅允许指定 HTTPS GET 接口，关闭跳转，不加载账户与浏览器配置，不缓存检索词。关键词仅发往选中的 Hacker News、DEV 或 Crossref，订阅在本地筛选。模型的网页和 Mira 全网数据请求独立遵循其宿主规则。
+6. updates.py 为包打听编写的可选适配器。GitHub 公开仓库发布和 Issues、Python 与 Node.js 官方订阅各读前 30 条。按发布日或 Issue 创建日过滤，排除拉取请求和草稿，保留预发布标记。V2EX、少数派、IT之家、开源中国、OpenAI News、Hugging Face、GitHub Changelog、阮一峰周刊各读前 60 条。Crossref 按第一个关键词查最多 20 条论文元数据。每路单独记录运行结果。
 
 ## 开发验证
 

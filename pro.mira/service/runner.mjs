@@ -164,8 +164,14 @@ export function compose(job,appId,context) {
   const name=kind==='suggest'?kind:domestic?'domestic34':'investigate'+Math.round(budget*100);
   const template=prompts.find(p=>p.id===name).prompt;
   const params={id,appId,topic,mode,days,publicEngine,domestic,counter,budget,context,strategy:strategyFor(job)};
-  if(job.repo||job.feed){
-    if(!publicEngine||kind!=='investigate'||(mode!=='recent'&&params.strategy?.also!=='recent')) throw Error('请先选择近期动态和公开源脚本');
+  if(job.sources!==undefined||job.repo||job.feed){
+    if(!publicEngine||kind!=='investigate') throw Error('请先启用公开源脚本');
+    if(job.sources!==undefined){
+      const ids=typeof job.sources==='string'?job.sources.split(','):[];
+      const supported=['hackernews','devto','v2ex','sspai','ithome','oschina','openai','huggingface','changelog','weekly','crossref'];
+      if(!ids.length||ids.length>4||new Set(ids).size!==ids.length||ids.some(id=>!supported.includes(id))) throw Error('来源组合无效');
+      params.sources=job.sources;
+    }else if(mode!=='recent'&&params.strategy?.also!=='recent') throw Error('旧版任务需使用近期动态');
     if(job.repo){
       if(typeof job.repo!=='string'||!/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_][a-z0-9_.-]{0,99}$/i.test(job.repo)||job.repo.includes('..')||job.repo.endsWith('.git')) throw Error('公开仓库格式无效');
       params.repo=job.repo;

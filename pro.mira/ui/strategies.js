@@ -1,7 +1,80 @@
 'use strict';
+function createSourcePicker($,getMode){
+  const presets={
+    zh:['v2ex','sspai','ithome','oschina'],
+    global:['hackernews','devto','changelog','weekly'],
+    ai:['openai','huggingface','crossref','hackernews'],
+    reviews:['v2ex','sspai','hackernews'],
+    study:['crossref','openai','huggingface','changelog']
+  };
+  const methods={
+    recent:['ithome','oschina','changelog','weekly'],
+    deep:['crossref','hackernews','oschina','weekly'],
+    reviews:presets.reviews,
+    compare:['sspai','ithome','changelog','v2ex'],
+    needs:['v2ex','hackernews','devto','sspai'],
+    verify:['crossref','changelog','ithome','oschina']
+  };
+  const preset=$('sourcePreset'),custom=$('customSources'),engine=$('engine');
+  const ids=[...new Set(Object.values(presets).flat())];
+  for(const id of ids){
+    const input=el('input'),label=el('label');
+    input.type='checkbox';
+    input.value=id;
+    label.append(input,publicName(id));
+    custom.append(label);
+  }
+  const boxes=Array.from(custom.querySelectorAll('input'));
+  function choice(){
+    if(preset.value==='custom') return boxes.filter(b=>b.checked).map(b=>b.value);
+    if(preset.value!=='smart') return presets[preset.value];
+    const topic=$('topic').value;
+    let mode=getMode();
+    const ai=/\b(?:AI|GPT\w*|LLM|Claude|OpenAI|Gemini|ChatGPT|DeepSeek)\b|大模型|人工智能/i.test(topic);
+    if(mode==='auto'){
+      if(/口碑|评价|测评|好用|值得买/.test(topic)) mode='reviews';
+      else if(/痛点|需求|抱怨|吐槽/.test(topic)) mode='needs';
+      else if(/对比|比较|竞品|区别|\bvs\b(?!\s*code)/i.test(topic)) mode='compare';
+      else if(/核实|真假|辟谣|证据/.test(topic)) mode='verify';
+      else if(/论文|研究|学术|文献/.test(topic)) mode='deep';
+      else if(ai) return presets.ai;
+      else if(/\b(github|python|node|rust|linux|vs\s*code)\b|开源|编程/i.test(topic)) return presets.global;
+      else return presets.zh;
+    }
+    const base=methods[mode],also=methods[$('also').value];
+    const group=also?[...base.slice(0,2),...also,...base]:[...base];
+    if(ai) group.splice(2,0,'openai','huggingface');
+    return [...new Set(group)].slice(0,4);
+  }
+  function refresh(){
+    $('publicSources').hidden=!engine.checked;
+    const selected=engine.checked?choice():[];
+    const count=selected.length+($('publicRepo').value.trim()?2:0)+Number(Boolean($('releaseFeed').value));
+    $('sourceSummary').textContent=engine.checked?preset.selectedOptions[0].text+' · '+count+' 路':'未启用公开源';
+    custom.hidden=preset.value!=='custom';
+    $('sourcePreview').hidden=!custom.hidden;
+    for(const box of boxes) box.disabled=!box.checked&&selected.length>=4;
+    $('sourcePreview').replaceChildren(...selected.map(id=>el('span',publicName(id))));
+    const remote=selected.filter(id=>['crossref','hackernews','devto'].includes(id)).map(publicName);
+    $('sourcePrivacy').textContent=(custom.hidden?'':'自选 1 至 4 个。')+(remote.length?
+      '向 '+remote.join('、')+' 发送公开关键词。其他订阅在本地筛选。':'订阅在本地按关键词筛选。');
+  }
+  function restore(t){
+    const saved=typeof t?.sources==='string'?t.sources.split(','):['hackernews','devto'];
+    preset.value=t?.publicEngine?'custom':'smart';
+    for(const box of boxes) box.checked=Boolean(t?.publicEngine&&saved.includes(box.value));
+    refresh();
+  }
+  for(const field of [preset,custom,$('publicRepo'),$('releaseFeed')]){
+    field.addEventListener('input',refresh);
+    field.addEventListener('change',refresh);
+  }
+  return {refresh,restore,selection:()=>choice().join(',')};
+}
 // Template names stay in plugin storage. Only the four investigation preferences
 // enter the prompt. Never copy topics, conversations or paid settings into a preset.
 window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored,storage}){
+  const picker=createSourcePicker($,getMode);
   const key='strategies.v8';
   const layouts={standard:'标准报告',brief:'结论速览',evidence:'证据优先'};
   const presets=[
@@ -52,17 +125,19 @@ window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored
     also.options[0].text=also.disabled?'先选主方法':'不搭配';
     for(const opt of also.options) opt.disabled=opt.value===mode;
     if(also.disabled||mode===also.value) also.value='';
-    $('engineRow').hidden=mode!=='auto'&&mode!=='recent'&&also.value!=='recent';
-    $('publicSources').hidden=!$('engine').checked;
-    if($('engineRow').hidden||!$('engine').checked) clearExtras();
+    if(!$('engine').checked) clearExtras();
+    picker.refresh();
     const labels=[also.value?'搭配'+also.selectedOptions[0].text:'',channels[priority.value],
       layout.value==='standard'?'':layouts[layout.value],focus.value.trim()?'已设重点':'',$('counter').checked?'查反例':''];
     $('strategySummary').textContent=labels.filter(Boolean).join(' · ')||(choice.value?choice.selectedOptions[0].text:'自定义与常用模板');
   }
   function clearExtras(){
     $('publicRepo').value=$('releaseFeed').value='';
+    picker.refresh();
   }
   function clear(){
+    $('engine').checked=false;
+    picker.restore();
     clearExtras();
     also.value=priority.value=focus.value=choice.value=name.value='';
     layout.value='standard';
@@ -75,6 +150,7 @@ window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored
     select(t.mode);
     $('days').value=String(t.days);
     $('engine').checked=Boolean(t.publicEngine);
+    picker.restore(t);
     $('counter').checked=Boolean(t.counter);
     also.value=t.strategy?.also||'';
     priority.value=t.strategy?.priority||'';
@@ -139,6 +215,10 @@ window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored
     }
     const t={name:title,mode:getMode(),strategy:read(),days:Number($('days').value),
       publicEngine:$('engine').checked,counter:$('counter').checked};
+    if(t.publicEngine){
+      t.sources=picker.selection();
+      if(!t.sources) return hint('请先选取公开源。');
+    }
     if(!known(t)) return hint('请核对调查策略。');
     write([t,...templates.filter(x=>x.name!==title)],'u0','已保存「'+title+'」。');
   };
@@ -165,7 +245,7 @@ window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored
     ready=true;
     save.disabled=false;
   }).catch(()=>hint('模板存储暂不可用，仍可设置本次调查。'));
-  return {sync,snapshot,restore,switchSource,clearExtras,describe(s){
+  return {sync,snapshot,restore,switchSource,clearExtras,picker,describe(s){
     if(!s) return '';
     return [s.also?'搭配'+modes.find(m=>m[0]===s.also)?.[1]:'',s.priority?'优先'+channels[s.priority]:'',
       layouts[s.layout],s.focus?'重点 · '+s.focus:''].filter(Boolean).join(' · ');
