@@ -30,9 +30,10 @@ const host={
     assert.equal(name,'getHistory');
     if(gates.has(id)) await gates.get(id).promise;
     const phase=id===ids[5]&&!stops.includes(id)?'running':'done';
+    if(phase==='done') concurrent--;
     return {sessionKey:id,turns:[{taskId:id,phase,text:'原文',error:id===ids[2]}]};
   },
-  async archive(){concurrent--},
+  async archive(){assert.fail('must not auto-archive on completion')},
   async stop(r){stops.push(r.taskId)},
   async sleep(){assert.fail('unexpected polling')}
 };

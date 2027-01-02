@@ -215,5 +215,20 @@ select{padding:4px;background:var(--soft);font-weight:500}option{background:var(
 #focusLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #contextPicker .line:first-child{margin:0 0 7px}
 .progressTrack{width:100%;height:6px;accent-color:var(--accent)}
+.parentLink{display:block;text-align:left;padding:5px 0;color:var(--accent);font-size:12px;margin:2px 0 4px}
+.followupBox{margin:10px 0;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;font-size:12px}
+.followupBox summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:13px}
+.followupBox .line{margin-top:8px}
+.followupBox select{max-width:66%;padding:5px;flex:1;text-overflow:ellipsis}
+.followupBox textarea{display:block;width:100%;height:68px;margin:9px 0 6px;padding:8px;background:var(--soft);border:1px solid var(--edge);border-radius:8px;font-size:13px}
+.followupBox small{display:block;margin-bottom:7px}
+.followupBox small[role=status]{color:var(--warn)}
+.followupBox small[role=status]:empty{display:none}
+.followupBox>.secondary{width:100%;color:white;background:#146249;border:0;font-weight:600}
+.followupList{margin-top:10px;padding-top:8px;border-top:1px solid var(--edge)}
+.followupList strong{display:block;color:var(--sub);margin-bottom:4px}
+.followupList button{display:block;text-align:left;width:100%;padding:4px 0;overflow-wrap:anywhere}
+.threadExports{margin:8px 0 0}
+.threadExports button{width:auto;padding:6px 9px;background:var(--soft);border:1px solid var(--edge);font-size:12px}
 
 

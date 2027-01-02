@@ -25,6 +25,7 @@ window.space={
     if(tool==='catalog') return args.agent?{total:2,models:[{id:'a',label:'测试模型 A',efforts:['low','high']},{id:'b',label:'测试模型 B',efforts:[]}],defaultModel:'a'}:{agents:[{id:'codex',label:'Codex'}]};
     if(tool==='focus') return {key:window.currentKey||'example-src'};
     if(tool==='cancel') {window.cancelled=args.id;return {requested:true}}
+    if(tool==='archive') {window.archived=args.id;const r=data.get('run.'+args.id);if(r) data.set('run.'+args.id,{...r,archived:true});return {archived:true,sessionKey:r?.sessionKey||'test-run'}}
     window.serviceJob=data.get('job.'+args.id);
     data.set('run.'+args.id,{phase:'running',sessionKey:'test-run'});
     return {phase:'running'};

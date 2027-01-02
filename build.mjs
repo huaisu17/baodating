@@ -105,6 +105,7 @@ ext.services=[{id:'research',mcp:'bdt-local',idleSec:1800,tools:[
  {name:'catalog',title:'Read Mira model choices',titleZh:'读取模型与思考深度',writes:false},
  {name:'focus',title:'Identify the active session',titleZh:'识别正在查看的会话',writes:false},
  {name:'cancel',title:'Stop a research task',titleZh:'停止指定的后台调查',writes:true},
+ {name:'archive',title:'Archive a finished research session',titleZh:'归档已完成的调查会话',writes:true},
  {name:'queue',title:'Check the research queue',titleZh:'查看本机排队和执行状态',writes:false},
  {name:'follow',title:'Review a saved topic',titleZh:'按追踪设置复查公开主题并加入队列',writes:true,timeoutSec:90},
  {name:'requeue',title:'Continue a waiting task',titleZh:'继续尚未启动的调查',writes:true},

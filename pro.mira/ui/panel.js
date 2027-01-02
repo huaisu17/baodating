@@ -582,6 +582,25 @@ async function submitBackground(job){
   } catch {notice('任务未保存，请检查插件存储权限。')}
   finally {busy=false;syncButtons()}
 }
+async function submitFollowUp(parent,{topic,mode:nextMode,focusIndex}){
+  const text=String(topic||'').trim();
+  if(!text||text.length>400) throw Error('请输入 1 至 400 字的追问问题。');
+  if(!sdk?.service?.call) throw Error('当前环境不支持后台追问，可点「复制交接摘要」贴进会话追问。');
+  const me=await sdk.me();
+  if(!me?.id||!me?.app?.id) throw Error('无法确认当前用户，请刷新后重试。');
+  const args={owner:me.id,appId:me.app.id};
+  const info=await service('probe',args);
+  if(!info?.ready||info.version!==$('version').textContent) throw Error('后台服务暂不可用或版本不一致，请刷新后重试。');
+  const id='bdt-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>x.toString(16).padStart(2,'0')).join('');
+  const job={id,owner:me.id,version:3,center:true,kind:'investigate',route:'independent',at:Date.now(),
+    topic:text,mode:nextMode||'deep',days:nextMode==='recent'?(parent.days||30):0,
+    publicEngine:false,domestic:false,budget:0,counter:false,parentId:parent.id};
+  if(Number.isInteger(focusIndex)) job.focusIndex=focusIndex;
+  await sdk.storage.set('job.'+id,job);
+  monitorTask(job);
+  launchService('run',job,{...args,id});
+  waitFor(job);
+}
 const tracking=new Set();
 const progressText={...phaseText,retrying:'连接中断，正在重新连接'};
 const activities={thinking:'模型正在思考',search:'正在检索资料',web:'正在查看网页',command:'正在执行命令',files:'正在处理文件',agents:'正在等待智能体',tool:'正在调用工具'};
@@ -953,7 +972,7 @@ function historyPage(){
     for(const job of jobs){
       const row=el('div','','line taskRow');
       const entry=btn('',()=>openStoredJob(job.id),'entry');
-      const state=el('small',(unread.has(job.id)?'新 · ':'')+(job.watchId?'追踪 · ':'')+job.label+' · '+
+      const state=el('small',(unread.has(job.id)?'新 · ':'')+(job.watchId?'追踪 · ':job.parentId?'追问 · ':'')+job.label+' · '+
         (job.route==='linked'?'关联会话':job.route?'独立调查':'当前会话'),'taskState '+job.group);
       entry.append(state,el('strong',job.result?.title||job.topic||'从对话提取选题'),
         el('small',new Date(job.at).toLocaleString('zh-CN')+(job.budget?' · 预算 '+job.budget:'')));
@@ -1113,6 +1132,12 @@ function helpPage() {
     '当部分发现有反例时，点「含反例的发现」集中查看。筛选不影响复制范围。',
     '展开「预览交接摘要」核对内容，也可取消附上链接。摘要在本地生成，最多选 6 个原文链接，优先覆盖各条发现并保留反例。导入的原回答仍可复制 Markdown。',
     '展开「导出 HTML 简报」可保存全部发现和引用说明。若下载未启动，请复制源码保存为 .html 文件。分享前请先检查内容和网址。');
+  group('如何追问细节并汇总导出？',
+    '在结构化报告底部展开「追问细节 · 带本报告再查证」，可选择针对整份报告或某一条发现，指定追问方式（默认深度调查），输入 1–400 字即可发起。',
+    '同会话省额度：后台调查完成后默认保留原会话。点「调查完毕」归档之前，追问会直接发回同一个会话，不重复发送原报告摘要，保留完整上下文。',
+    '点「调查完毕」才会归档该后台会话（共享同一会话的追问记录会同步标记已归档）。归档后再追问，或从「当前会话」报告追问，会自动新开独立会话并附带脱敏原报告摘要。',
+    '追问默认仅网页，不继承原付费预算、私有会话或指定模型，消耗模型用量。若同一会话内还有正在执行的追问，请等待完成或停止后再点「调查完毕」。',
+    '双向互链与汇总导出：子报告顶部可点回原报告，导出的 Markdown、交接摘要和 HTML 简报会自动注明「追问自：…」。原报告的「后续追问」里支持「汇总复制 Markdown」和「汇总下载 HTML」，可将原报告与全部已完成追问合并导出（支持多级追问）。');
   group('如何补充公开更新？',
     '展开「调查来源」勾选 last30days，六种方法都可用。智能匹配按问题和方法在本地选择，模板保存当前匹配出的来源。也可自选 1 至 4 个来源。Hacker News、DEV 和 Crossref 会收到公开关键词。其余订阅由 Python 3.10+ 读取后在本地筛选。',
     '可以另填公开仓库查 GitHub 发布和 Issues，或选 Python、Node.js 官方 RSS。附加项不存进模板。每路最多读取 30 条，其他资讯订阅最多 60 条。Crossref 仅检索论文元数据。展开报告的调查方法可核对各路回执，未匹配只代表本次样本没有命中。');
