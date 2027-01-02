@@ -186,6 +186,7 @@ async function pending(a,ctx){
   const raw=await storage.get(key);
   const job=raw?.value ?? raw;
   if (!job || job.id!==a.id || job.result) throw Error('请求不在等待中，请直接在会话展示结果');
+  if(job.owner&&ctx.me?.id&&ctx.me.id!==job.owner) throw Error('回传用户与任务不匹配');
   if(job.route){
     const state=await storage.get('run.'+a.id);
     if((state?.value??state)?.phase==='queued') throw Error('任务仍在排队，暂不接收回传');

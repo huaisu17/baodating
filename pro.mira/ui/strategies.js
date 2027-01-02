@@ -7,7 +7,7 @@ window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored
   const presets=[
     {name:'口碑与痛点',mode:'reviews',days:90,publicEngine:false,counter:true,
       strategy:{also:'needs',priority:'zhihu',layout:'evidence',focus:'区分真实使用经历和转述，找出反复出现的问题、影响人群和替代方案。'}},
-    {name:'技术趋势核查',mode:'recent',days:30,publicEngine:true,counter:false,
+    {name:'技术趋势核查',mode:'recent',days:30,publicEngine:false,counter:false,
       strategy:{also:'verify',priority:'hackernews',layout:'standard',focus:'用官方发布记录核对社区讨论，区分已经上线的功能和计划。'}},
     {name:'竞品速览',mode:'compare',days:0,publicEngine:false,counter:false,
       strategy:{also:'reviews',priority:'',layout:'brief',focus:'按上手成本、核心差异和适用人群归纳，标出无法验证的信息。'}}
@@ -85,7 +85,7 @@ window.createStrategies=function({$,modes,channels,getMode,select,webOnly,stored
     clear();
     select('auto');
     $('days').value='0';
-    $('engine').checked=true;
+    $('engine').checked=false;
     webOnly();
   }
   choice.onchange=()=>{

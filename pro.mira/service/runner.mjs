@@ -156,9 +156,6 @@ function strategyFor(job){
 }
 export function compose(job,appId,context) {
   const {id,kind,topic,mode,days,publicEngine,domestic,counter,budget}=job;
-  if(kind==='suggest'&&job.diagnostic===true&&appId==='plugin:baodating-dev-v2@dev') {
-    return '包打听离线连通测试。仅输出以下 JSON，不调用任何工具，不搜索、不读取历史或文件。\n{"topics":["离线测试选题"]}';
-  }
   if(kind==='suggest'&&!context) throw Error('先选择要提取选题的关联会话');
   if(kind!=='suggest'&&(kind!=='investigate'||typeof topic!=='string'||!topic.trim()||topic.length>600||
     !['auto','recent','deep','reviews','compare','needs','verify'].includes(mode)||

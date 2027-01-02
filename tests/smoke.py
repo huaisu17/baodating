@@ -1,10 +1,12 @@
 """Run in headless Edge with an in-memory Mira bridge. No network or model requests."""
+import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "pro.mira" / "ui"
-OUTPUT = ROOT.parent / "baodating-v9-checks"
+VERSION = json.loads((ROOT / "plugin.json").read_text(encoding="utf8"))["version"]
+OUTPUT = ROOT.parent / ("baodating-" + VERSION + "-checks")
 OUTPUT.mkdir(exist_ok=True)
 BRIDGE = """
 const data=window.mockData=new Map();
@@ -13,11 +15,11 @@ window.connected=true;
 window.target={title:'AI 调研工具的使用反馈',agent:'Codex',sessionKey:'session-test-01234567'};
 window.statusLog=[];
 window.space={
-  me:async()=>({id:'viewer-test',app:{id:'plugin:baodating-dev-v2@dev'}}),
+  me:async()=>({id:'viewer-test',app:{id:'plugin:huaisu17.baodating@mira'}}),
   sessions:{watch:cb=>{window.signalActivity=cb;return ()=>{window.signalActivity=null}},
     list:async()=>({sessions:[{key:'example-src',title:'引用资料',agent:'Codex'},{key:'test-run',title:'后台',agent:'Codex',activity:window.activity}]})},
   service:{call:async(service,tool,args)=>{
-    if(tool==='probe') return {ready:true,version:window.hostVersion||'0.9.0'};
+    if(tool==='probe') return {ready:true,version:window.hostVersion||'__VERSION__'};
     if(tool==='queue') return {ids:window.queueIds||[window.serviceJob?.id].filter(Boolean)};
     if(tool==='health') return {node:'22.1.0',python:'3.11.1',scripts:true,models:2,agents:1};
     if(tool==='catalog') return args.agent?{total:2,models:[{id:'a',label:'测试模型 A',efforts:['low','high']},{id:'b',label:'测试模型 B',efforts:[]}],defaultModel:'a'}:{agents:[{id:'codex',label:'Codex'}]};
@@ -34,7 +36,7 @@ window.space={
   session:{bound:()=>connected,info:async()=>target,send:async(kind,json)=>calls.push([kind,JSON.parse(json)])},
   ui:{openExternal:async url=>window.opened=url,status:async(label,tip)=>statusLog.push([label,tip])}
 };
-""" + (UI.parent / "functions.js").read_text(encoding="utf8").replace("export ", "") + """
+""".replace("__VERSION__", VERSION) + (UI.parent / "functions.js").read_text(encoding="utf8").replace("export ", "") + """
 window.rankEvidence=rankEvidence;
 window.deliver=deliver;
 window.respond=async (index,args)=>{
@@ -139,10 +141,11 @@ def run():
         page.click("#suggest")
         page.evaluate("respond(0,{topics:['怎样挑选一款会议记录工具？','其他选题']})")
         page.locator("#topics button").first.click()
-        page.click('[data-mode="deep"]')
+        page.select_option('#method','deep')
         assert page.locator("#engineRow").is_hidden()
-        page.click('[data-mode="recent"]')
-        assert page.is_checked("#engine")
+        page.select_option('#method','recent')
+        assert not page.is_checked("#engine")
+        page.check("#engine")
         page.click('[data-live="domestic"]')
         assert page.is_visible("#threeSites") and not page.is_visible("#budgetRow")
         page.screenshot(path=OUTPUT / "domestic.png", full_page=True)
@@ -205,7 +208,7 @@ def run():
         page.wait_for_selector("#other h1")
         assert page.evaluate("calls.at(-1)[0]") == "domestic34"
         assert page.evaluate("calls.at(-1)[1].budget") == 0.034
-        assert page.evaluate("calls.at(-1)[1].appId") == "plugin:baodating-dev-v2@dev"
+        assert page.evaluate("calls.at(-1)[1].appId") == "plugin:huaisu17.baodating@mira"
         count = page.evaluate("calls.length")
         page.get_by_text("会话已回答？粘贴导入").click()
         page.get_by_label("会话回答").fill(

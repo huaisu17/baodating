@@ -103,7 +103,7 @@ const follows=(()=>{
       if(!info?.ready||info.version!==$('version').textContent) throw Error('请先刷新后台服务版本');
       if(automatic&&document.hidden) return;
       const {id}=await service('follow',{...args,id:p.id,revision:p.revision,previous:p.cursor?.last||'',automatic});
-      const job=await stored('job.'+id);
+      const job=await getJob(id);
       if(!job?.id||job.watchId!==p.id) throw Error('请在任务中心核对复查任务');
       blocked.delete(p.id);
       invalidateQueue();
@@ -191,7 +191,7 @@ const follows=(()=>{
       const last=p.cursor?.last||p.base;
       if(last) actions.append(btn('最近记录',async()=>{
         const epoch=view;
-        const job=await stored('job.'+last).catch(()=>null);
+        const job=await getJob(last).catch(()=>null);
         if(epoch===view) job?.id?openJob(job):notice('记录已移除，请手动复查以重新建立对照。');
       }));
       const toggle=btn(left?'暂停自动':'开启自动',()=>{
@@ -225,7 +225,7 @@ const follows=(()=>{
         box.append(el('strong',job.result.findings.length?'首次复查 · 已建立对照':'暂无可对照的结论'));
         return;
       }
-      const previous=await stored('job.'+job.baseline).catch(()=>null);
+      const previous=await getJob(job.baseline).catch(()=>null);
       if(!previous?.result?.findings?.length||previous.topic?.trim()!==job.topic?.trim()){
         box.append(el('strong','上次报告不可用，本次单独展示。'));
         return;
@@ -257,7 +257,7 @@ const follows=(()=>{
         lines.push('- 新引用 · '+s.title+' <'+url.href+'>');
       }
       const note=(missing?'上次有 '+missing+' 条结论本次未提及。':'')+'按结论文字和引用链接比对，表述变化需人工核实。';
-      box.append(el('small',note),btn('打开上次报告',()=>openJob(previous),'text'));
+      box.append(el('small',note),btn('打开上次报告',()=>openStoredJob(previous.id),'text'));
       lines.push(note);
       md.splice(3,0,...lines);
     })();

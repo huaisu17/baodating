@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
-const VERSION = '0.9.0';
+const VERSION = "1.0.1";
 const modes = [
   [
     "recent",
@@ -54,7 +54,7 @@ const callback = '原样回传 id。先在 mira-plugins 按后缀查找本插件
   '只准调用本插件（appId 必须是 plugin: 开头的包打听插件标识，并与末尾参数 appId 一致）'+
   '，bdt_report_v3 对应 deliver。只在工具返回 ok=true 且 id 匹配后简述成功（备用方式看返回帧 data）。若缺权限或回传不可用，不重查，在会话展示完整结果及原文链接，提示在待回传记录粘贴导入，勿声称已回传。';
 const script='skills/bdt-recent/scripts/research.py';
-const location='通过宿主已加载的 bdt-recent 技能目录定位同目录 scripts/research.py，或在 Mira 插件缓存 ~/.mirasim/plugins/cache/ 中定位当前包 baodating（v'+VERSION+'）下的 '+script+'（开发挂载时定位当前已挂载插件包目录）；严禁运行任意工作区同名文件。';
+const location='通过宿主已加载的 bdt-recent 技能目录定位同目录 scripts/research.py，或在 Mira 插件缓存中定位当前包 baodating（v'+VERSION+'）下的 '+script+'。严禁运行任意工作区同名文件。';
 const suggest=
  {id:'suggest',title:'Suggest topics',titleZh:'从对话提取选题',prompt:safety+'只根据之前的对话，提炼 1–3 个可公开检索的具体问题，隐藏个人信息。禁止执行命令、联网或调用数据。'+callback+' 使用 topics 数组。\n{selection}'};
 const prompts=[suggest,...[0,34,100,300,1000].map(milli=>{
@@ -85,19 +85,19 @@ const rankTool={name:'bdt_rank_v3',fn:'rankEvidence',description:'包打听调�
 const app={id:'research',title:'Baodating',titleZh:'包打听',scope:'session',surfaces:['desktop','web'],status:true,ui:'pro.mira/ui/panel.html',prompts};
 const tool={name:'bdt_report_v3',fn:'deliver',description:'仅用于包打听侧栏请求，调查先用 bdt_rank_v3 再以 findings[].refs 引用其编号，调查填 methods，近期动态另传脚本 audit 或 fallback。按原始 id 回传选题 topics，或调查 title、summary、findings、limits、usage。',input};
 const ext={apiVersion:1,category:'data',displayName:'Baodating',displayNameZh:'包打听',
- descriptionZh:'Mira 右侧栏调查助手，默认仅查网页（无需个人 Plus），也可按需开启全网数据并设置预算。支持独立调查、关联会话和当前会话三种模式；本机后台调查需 Node.js 20+ 和 Mira 托管服务，可选模型与思考深度、查看实时进度，消耗模型用量并在完成后自动归档。内置六种调查方法与自定义策略模板，报告附原文链接、局限与反例，支持复制 Markdown、任务中心与历史回查。近期动态可选用随包 Python 3.10+ 脚本（skills/bdt-recent/scripts/）向 Hacker News 与 DEV 发送公开关键词并在本地排序，不可用时自动改查网页。MIT。',
+ descriptionZh:"一个问题查清事实、口碑、竞品与反例，每条结论附原文链接！内置 6 种调查方法、模板保存与主题追踪；支持独立后台调查（不占工作窗口）、关联会话和当前会话，默认仅查网页无需个人 Plus。可选全网数据预算由智能体执行，模型用量另计。独立/关联模式通过随包 Node.js 20+ 服务调用 Mira 桌面端创建、跟踪并归档会话；可选 Python 3.10+ 脚本查 Hacker News/DEV。MIT。",
  icon:'pro.mira/ui/icon.png',
  cover:'pro.mira/assets/cover.png',
  screenshots:[
   {src:'pro.mira/assets/shot-1-guide.png',
-   caption:'Step 1 · Session binding & topic ideas: live status bar with expandable details, 1-click topic extraction, and offline send guard.',
-   captionZh:'第 1 步 · 会话直连与提取选题：顶部状态栏实时显示绑定会话，支持一键从对话提取选题，未连接时禁用发送防误发。'},
+   caption:'Start independent research in the sidebar with Web only. The example fills in a question without sending it.',
+   captionZh:'独立调查无需打开工作会话。默认仅查网页，试填示例不会发送问题。'},
   {src:'pro.mira/assets/shot-2-modes-budget.png',
-   caption:'Step 2 · Six workflows & budget modes: auto-route or pick from 6 skills; Web only (no Plus needed) or Live Data with 0.10/0.30/1.00 budgets.',
-   captionZh:'第 2 步 · 六种方式与预算模式：智能选择或指定 6 个 Skill；默认「仅网页」无需个人 Plus，可按需切全网数据并设预算与反例。'},
+   caption:'Combine workflows and save reusable preferences for sources, report structure and counter-evidence.',
+   captionZh:'展开调查策略，搭配调查方法、设置优先来源和报告结构，保存常用模板。'},
   {src:'pro.mira/assets/shot-3-report-history.png',
-   caption:'Step 3 · Evidence reports & history: structured findings with http(s) links, limits, counter-evidence follow-ups, and cross-session history (demo data).',
-   captionZh:'第 3 步 · 证据报告与调查历史：每条结论附原文链接、局限与估算用量，支持复制 Markdown、找反例与跨会话历史回查（界面示例）。'}
+   caption:'Read findings alongside the original sources and limitations. The report uses illustrative data.',
+   captionZh:'从报告查看结论、原文与局限，支持复制 Markdown、找反例和追踪主题。图中使用演示数据。'}
  ],
  permissions:['session:read','session:prompt'],functions:{entry:'pro.mira/functions.js',timeoutSec:20},contributes:{apps:[app],tools:[rankTool,tool]}};
 ext.services=[{id:'research',mcp:'bdt-local',idleSec:1800,tools:[
@@ -114,7 +114,7 @@ ext.services=[{id:'research',mcp:'bdt-local',idleSec:1800,tools:[
 ]}];
 ext.permissions.push('session:activity');
 const pkg={name:'baodating',version:VERSION,
- description:'Mira right-rail session research assistant with six evidence-based workflows (recent, deep, reviews, compare, needs, verify). Works without Personal Plus in Web-only mode, or opt in to Mira Live Data with selectable soft budget tiers (0.10/0.30/1.00). Optional Python 3.10+ scripts in skills/bdt-recent/scripts/ query public Hacker News and DEV endpoints with short keywords (no credentials) and rank results locally; falls back to web search if unavailable. Returns structured reports with source links, limits, counter-evidence, Markdown copy, and cross-session history. MIT.',
+ description:"Source-backed research assistant for Mira's sidebar: 6 workflows, templates, counter-evidence & topic tracking. Run independently in the background, linked to a chat, or in your current session—Web-only mode works without Personal Plus. Live Data budgets are advisory; model usage applies. Optional Node.js 20+ service uses Mira desktop CLI for background sessions; optional Python 3.10+ scripts query public HN/DEV endpoints. MIT.",
  homepage:'https://github.com/huaisu17/baodating',
  repository:'https://github.com/huaisu17/baodating',
  author:{name:'huaisu17'},

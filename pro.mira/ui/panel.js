@@ -175,6 +175,8 @@ function syncButtons(){
   $('watchTopic').disabled=busy||!draftReady||!scope;
   $('suggest').disabled=busy || !ready || route==='independent';
   $('suggest').hidden=route==='independent';
+  $('example').hidden=route!=='independent'||Boolean($('topic').value);
+  $('example').disabled=$('topic').disabled;
   for(const b of $('routes').children) b.disabled=busy;
   $('refresh').disabled=busy;
 }
@@ -297,7 +299,7 @@ async function detectFocus(){
 function showBackground(reason='', forceStatus=false){
   const ready=Boolean(bridge),label=ready?'就绪':reason?'未连接':'检查中';
   const title=ready?(route==='linked'?'仅引用回答，后台独立执行':'无需打开工作会话'):reason?'后台服务不可用':'正在连接本机 Mira';
-  const hint=reason?reason+'。可刷新重试或切换到「当前会话」。':'可独立选择模型。后台会话结束后自动归档，需要确认权限时请在 Mira 中处理。';
+  const hint=reason?reason.replace(/[。！]+$/,'')+'。请刷新重试，或点右上角「？」检查后台环境。也可切换到「当前会话」。':'可以单独选择模型。后台调查结束后自动归档，需要确认权限时请在 Mira 中处理。';
   $('sessionBar').dataset.state=ready?'ready':reason?'offline':'checking';
   $('connection').textContent=label;
   $('sessionTitle').textContent=title;
@@ -305,21 +307,24 @@ function showBackground(reason='', forceStatus=false){
   $('sessionDetail').setAttribute('aria-expanded',String(expanded));
   $('sessionHint').textContent=hint;
   $('sessionHint').hidden=!reason&&!expanded;
-  $('binding').textContent='后台会话使用模型用量，完成后自动归档';
+  $('binding').textContent='消耗模型用量，后台会话结束后自动归档';
   if(!active) pushStatus(label,title,forceStatus===true);
   syncButtons();
 }
-async function connectBackground(forceStatus=false){
+async function connectBackground(forceStatus=false,initial=false){
   const revision=++bindingVersion;
   ++modelRevision;
   ++focusRevision;
   bridge=null;
   showBackground('',false);
+  let timer;
   try {
     if(!sdk?.service?.call) throw Error('请使用支持托管服务的 Mira 桌面端');
     const me=await sdk.me();
     const args={appId:me.app.id,owner:me.id};
-    const probe=await service('probe',args);
+    const probe=await Promise.race([service('probe',args),new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error('后台连接超时')),initial?8000:25000);
+    })]);
     if(!probe?.ready) throw Error('未收到服务确认');
     if(probe.version!==$('version').textContent) throw Error('后台版本不一致，请重新加载插件');
     if(revision!==bindingVersion) return;
@@ -349,11 +354,21 @@ async function connectBackground(forceStatus=false){
     else {selection=null;modelState('设置仅用于独立调查和关联会话。')}
     showBackground('',forceStatus===true);
   } catch(e) {
-    if(revision===bindingVersion) showBackground(String(e.message||e).slice(0,100),forceStatus===true);
-  }
+    if(revision!==bindingVersion) return;
+    // Only an untouched first launch may change the destination. Never retry a submission.
+    if(initial&&!userInteracted&&!$('topic').value&&!$('form').hidden&&!busy){
+      selectRoute('current');
+      $('fallbackHint').hidden=false;
+      return;
+    }
+    const reason=String(e.message||e);
+    showBackground(reason.includes('版本不一致')?'后台版本不一致，请重新加载插件':
+      '后台需要 Mira 桌面端、Node.js 20+ 和托管服务权限',forceStatus===true);
+  } finally {clearTimeout(timer)}
 }
-function selectRoute(value){
+function selectRoute(value,initial=false){
   if(busy) return;
+  $('fallbackHint').hidden=true;
   route=value;
   ++modelRevision;
   ++focusRevision;
@@ -367,7 +382,7 @@ function selectRoute(value){
   updateStartLabel();
   if(!$('form').hidden) notice();
   if(route==='current') {showSession(null);binding(true)}
-  else connectBackground();
+  else connectBackground(false,initial);
 }
 function showSession(session, forceStatus=false) {
   currentSession=session;
@@ -420,8 +435,8 @@ async function binding(force=false){
 }
 function select(id) {
   mode=id;
+  $('method').value=id;
   strategies.sync();
-  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===id));
   if (id==='recent' && $('days').value==='0') $('days').value='30';
 }
 function dataMode(value) {
@@ -429,9 +444,12 @@ function dataMode(value) {
   document.querySelectorAll('[data-live]').forEach(b=>b.setAttribute('aria-pressed',String(value)===b.dataset.live));
   $('budgetRow').hidden=live!==true;
   $('threeSites').hidden=live!=='domestic';
-  $('cost').textContent=live==='domestic'?'全网数据 · 每站最多一页，先查价。无权限时改查网页。预算由智能体执行，不能硬性封顶。':live?'全网数据按次计费，预算不能强制封顶。无权限时改查公开网页。':'无需个人 Plus。使用会话的网页搜索能力，不调用付费全网数据。';
+  $('cost').textContent=live==='domestic'?'先查价，每站最多一页。预算不能硬性封顶，无权限时改查网页。':live?'全网数据按次计费，预算不能强制封顶。无权限时改查网页。':'无需个人 Plus，不调用付费全网数据。';
 }
-function count() {$('count').textContent=$('topic').value.length+' / 600'}
+function count() {
+  $('count').textContent=$('topic').value.length+' / 600';
+  $('example').hidden=route!=='independent'||Boolean($('topic').value);
+}
 function fill(topic) {
   notice();
   $('topic').value=topic.slice(0,600);
@@ -445,9 +463,20 @@ function chooseTopics(job) {
     $('topics').prepend(el('p','选一个问题，编辑后再开始调查。'));
   });
 }
-async function getJob(id) {
-  const raw=await sdk.storage.get('job.'+id);
-  return raw?.value ?? raw;
+async function getJob(id,viewer) {
+  const owner=viewer??(await sdk.me()).id;
+  if(!owner) return;
+  const job=await stored('job.'+id);
+  if(!job||job.id!==id) return;
+  // Only legacy current-session records predate owner IDs.
+  if(job.owner===owner||(!job.route&&!Object.hasOwn(job,'owner'))) return job;
+}
+async function openStoredJob(id){
+  const epoch=view;
+  const job=await getJob(id).catch(()=>null);
+  if(epoch!==view) return;
+  if(!job) return notice('记录已移除或当前用户无法查看，请刷新任务中心。');
+  openJob(job);
 }
 async function submit(kind) {
   if (busy||!scope||scope!==scopeId()) return;
@@ -455,7 +484,7 @@ async function submit(kind) {
   const topic=$('topic').value.trim();
   if (kind==='investigate' && !topic) {
     $('topic').focus();
-    return notice('写下你想查的问题，或点击「从对话提取」。');
+    return notice(route==='independent'?'请填写调查问题，或点「试填示例」看看。':'写下你想查的问题，或点击「从对话提取」。');
   }
   const id='bdt-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>x.toString(16).padStart(2,'0')).join('');
   const params=kind==='suggest'?{id}:{id,topic,mode,days:Number($('days').value),
@@ -475,11 +504,13 @@ async function submit(kind) {
   notice('正在提交…');
   let saved=false;
   try {
+    const me=await sdk.me();
+    if(!me?.id) throw Error('无法确认当前用户，请刷新后重试。');
+    job.owner=me.id;
     await sdk.storage.set('job.'+id,job);
     saved=true;
     // Use only the host's own plugin ID. A topic cannot select a callback target.
-    let appId;
-    try {appId=(await sdk.me?.())?.app?.id} catch {}
+    const appId=me.app?.id;
     if (typeof appId==='string' && /^plugin:(?:baodating-dev-v2@dev|(?:[a-z0-9_-]+\.)?baodating@[a-z0-9_.-]+)$/i.test(appId)) {
       params.appId=appId;
     }
@@ -490,6 +521,7 @@ async function submit(kind) {
     }
     const promptId=kind==='suggest'?kind:params.domestic?'domestic34':'investigate'+Math.round(params.budget*100);
     await sdk.session.send(promptId,JSON.stringify(params));
+    dataMode(false);
     monitorTask(job);
     if (origin===view) waitFor(job);
   } catch(e) {
@@ -519,6 +551,7 @@ async function submitBackground(job){
   syncButtons();
   try {
     await sdk.storage.set('job.'+job.id,job);
+    dataMode(false);
     monitorTask(job);
     launchService('run',job,args);
     priorChoice=fixed;
@@ -564,6 +597,7 @@ function recoveryForm(job,epoch) {
     if (!input.value.trim()) {feedback.textContent='请先粘贴会话回答。';return}
     save.disabled=true;
     try {
+      if(!await getJob(job.id)) throw Error('当前用户无法操作该记录。');
       await sdk.fn('importReply',{id:job.id,reply:input.value});
       const saved=await getJob(job.id);
       if (!saved?.result) throw Error('尚未收到保存确认');
@@ -620,9 +654,10 @@ function waitFor(job) {
   const stop=btn('停止后台调查',async()=>{
     stop.disabled=true;
     try {
+      const args=await taskArgs(job);
       await sdk.storage.set('cancel.'+job.id,true);
       stop.textContent='已请求停止，等待确认';
-      try {await service('cancel',await taskArgs(job));invalidateQueue();refreshTasks();wake()}
+      try {await service('cancel',args);invalidateQueue();refreshTasks();wake()}
       catch {if(epoch===view) notice('已记录停止请求。若跟踪断开，请恢复原任务以确认停止。')}
     } catch {stop.disabled=false;notice('停止请求未送达，请重试。')}
   },'stop secondary');
@@ -668,7 +703,13 @@ function waitFor(job) {
     try {
       const updated=await getJob(job.id);
       if (epoch!==view) return;
-      if (!updated?.id) {status.textContent='记录已移除。';return}
+      if (!updated?.id) {
+        releaseWatch();
+        heading.textContent='记录不可用';
+        status.textContent='记录已移除或当前用户无法查看，请返回任务中心。';
+        track.hidden=stop.hidden=resume.hidden=proceed.hidden=again.hidden=recovery.hidden=true;
+        return;
+      }
       if (updated.result) return openJob(updated);
       let elapsed=Math.floor((Date.now()-job.at)/1000);
       let label='等待会话回传';
@@ -704,10 +745,13 @@ function waitFor(job) {
         if(stopped||lost||run?.phase==='done'){
           track.hidden=stop.hidden=true;
           recovery.hidden=stopped;
-          heading.textContent=stopped?'已停止':'核对调查状态';
+          const confirmedFailure=run?.phase==='failed'&&!run.uncertain;
+          heading.textContent=stopped?'已停止':confirmedFailure?'调查未完成':'核对调查状态';
           status.textContent=error?'未确认执行状态。'+error:(!terminal(run)?'跟踪已断开，请先核对原任务。':label+' '+(run?.message||''));
+          if(run?.uncertain) status.textContent+=' 请先恢复原任务，避免重复提交。';
+          if(confirmedFailure&&job.kind==='investigate') status.textContent+=' 可编辑后重试，默认仅查网页。';
           again.hidden=job.kind==='suggest'||run?.uncertain||!['failed','cancelled'].includes(run?.phase);
-          resume.hidden=stopped||run?.phase==='done'||tracking.has(job.id);
+          resume.hidden=stopped||(confirmedFailure&&!run.sessionKey)||run?.phase==='done'||tracking.has(job.id);
           pushStatus(stopped?'已停止':'需核对',status.textContent);
           if(stopped){releaseWatch();return}
           if(epoch===view) timer=setTimeout(check,3000);
@@ -774,7 +818,7 @@ function updateTasks(){
   if(first){
     $('taskLink').textContent=unread.size>1?unread.size+' 条新结果 · 查看任务中心':
       '已完成 · '+(first.result.title||first.topic||'提取选题');
-    $('taskLink').onclick=()=>unread.size>1?historyPage():openJob(first);
+    $('taskLink').onclick=()=>unread.size>1?historyPage():openStoredJob(first.id);
     $('dismissNews').onclick=()=>markSeen(first);
   }
   if(centerView?.epoch===view) centerView.render();
@@ -798,10 +842,22 @@ function needsRefresh(j){
   if(!j.center||terminal(j.run)) return false;
   return (j.group==='review'||j.route&&j.group==='done')&&Date.now()-(j.run?.startedAt||j.at)<900000;
 }
+let taskViewer;
 async function refreshTasks(scan=false){
   if(!sdk?.storage) return;
   if(taskRefresh){refreshAgain=true;return taskRefresh}
   taskRefresh=(async()=>{
+    let viewer;
+    try{viewer=(await sdk.me())?.id}catch{}
+    if(taskViewer!==viewer){
+      if(taskViewer){
+        taskRecords.clear();unread.clear();seen.clear();invalidateQueue();
+        updateTasks();
+      }
+      taskViewer=viewer;
+      scan=true;
+    }
+    if(!viewer) throw Error('无法确认当前用户');
     let ids=[...taskRecords.values()].filter(needsRefresh).map(j=>j.id);
     if(scan){
       const raw=await sdk.storage.keys();
@@ -811,7 +867,7 @@ async function refreshTasks(scan=false){
       }
     }
     for(const id of ids){
-      const job=await stored('job.'+id);
+      const job=await getJob(id,viewer);
       if(job?.id!==id){taskRecords.delete(id);unread.delete(id);continue}
       const run=job.route?await stored('run.'+id):null;
       const waiting=job.route&&!job.result&&!terminal(run);
@@ -887,7 +943,7 @@ function historyPage(){
       (a.group==='pending'?(a.run?.queuedAt||a.at)-(b.run?.queuedAt||b.at):b.at-a.at));
     for(const job of jobs){
       const row=el('div','','line taskRow');
-      const entry=btn('',()=>openJob(job),'entry');
+      const entry=btn('',()=>openStoredJob(job.id),'entry');
       const state=el('small',(unread.has(job.id)?'新 · ':'')+(job.watchId?'追踪 · ':'')+job.label+' · '+
         (job.route==='linked'?'关联会话':job.route?'独立调查':'当前会话'),'taskState '+job.group);
       entry.append(state,el('strong',job.result?.title||job.topic||'从对话提取选题'),
@@ -895,6 +951,7 @@ function historyPage(){
       const remove=btn('删除',async()=>{
         if(remove.textContent==='删除'){remove.textContent='确认删除';return}
         try{
+          if(!await getJob(job.id)) return notice('记录已移除或当前用户无法删除。');
           const run=job.route&&await stored('run.'+job.id);
           if(run&&(!terminal(run)||run.uncertain)) return notice('请先停止或核对原任务。');
           await sdk.storage.remove('job.'+job.id);
@@ -1071,10 +1128,9 @@ function receipt(job){
     summary.textContent='执行详情 · '+(pending?'等待后台回执':job.route?actual:'当前会话');
     const rows=[
       '来源 · '+(job.route==='linked'?job.sourceTitle||'关联会话 #'+job.sourceKey?.slice(-6):job.route?'独立调查':'当前会话'),
-      '请求配置 · '+(job.route?choiceLabel(job.selection):'沿用当前会话'),
-      '实际模型 · '+actual+'　思考深度 · '+effort,
-      '后台耗时 · '+duration
+      '请求配置 · '+(job.route?choiceLabel(job.selection):'沿用当前会话')
     ];
+    if(job.route) rows.push('实际模型 · '+actual+'　思考深度 · '+effort,'后台耗时 · '+duration);
     if(run?.startedAt&&run?.queuedAt) rows.push('排队等待 · '+Math.max(0,Math.round((run.startedAt-run.queuedAt)/1000))+' 秒');
     if(job.route==='linked') rows.push('计划引用 '+job.depth+' 条回答 · 实际 '+(Number.isInteger(run?.contextCount)?run.contextCount+' 条':'未回传'));
     if(job.strategy) rows.push('调查策略 · '+strategies.describe(job.strategy));
@@ -1129,37 +1185,42 @@ function openJob(job) {
   markSeen(job);
   if (job.kind==='suggest') return chooseTopics(job);
   show();
-  const meta=nameOf(job.mode)+' · '+(job.days?'近 '+job.days+' 天':'不限时间')+' · '+new Date(job.at).toLocaleDateString('zh-CN');
+  const method=r.methods?.length?r.methods.map(nameOf).join(' + '):nameOf(job.mode);
+  const meta=method+' · '+(job.days?'近 '+job.days+' 天':'不限时间')+' · '+new Date(job.at).toLocaleDateString('zh-CN');
   if (r.imported) return showImported(job,meta);
   const layout=job.strategy?.layout;
   const md=['# '+r.title,meta,job.topic];
-  out.append(el('h1',r.title),el('small',meta),receipt(job));
+  out.append(el('h1',r.title),el('small',meta));
   const comparison=job.watchId?follows.compare(job,md):null;
   const marker=out.lastChild;
   if(job.strategy) md.push('调查策略 · '+strategies.describe(job.strategy));
   if(layout==='evidence'&&r.pool) showPool(r.pool,md,job.strategy);
   out.append(el('div',r.summary,'card lead'));
   const lines=trace(r);
-  if (lines.length) {
+  if (lines.length>1) {
     const detail=el('details','','trace');
     detail.open=Boolean(r.fallback || r.audit?.some(x=>x.status!=='ok'));
     detail.append(el('summary',lines[0]+(r.audit?.length?' · last30days':'') ),...lines.slice(1).map(l=>el('div',l)));
-    if (lines.length===1) out.append(el('small',lines[0]));
-    else out.append(detail);
+    out.append(detail);
   }
   md.push(r.summary,...lines);
   if(layout==='brief'&&r.findings.length) md.push('## 结论速览',r.findings.map(f=>'- '+f.claim).join('\n'),'## 引用与出处');
   if (!r.findings.length) out.append(el('h3','暂无可核实的原文证据'));
+  else {
+    const urls=new Set(r.findings.flatMap(f=>f.sources.map(s=>validUrl(s.url)?.href)).filter(Boolean));
+    out.append(el('h2',r.findings.length+' 条发现 · '+urls.size+' 个原文链接','findingsTitle'));
+  }
   for (const [i,f] of r.findings.entries()) {
     const brief=layout==='brief';
-    const card=el(brief?'details':'article','',brief?'card briefSources':'card');
+    const card=el(brief?'details':'article','',brief?'card briefSources':'card finding');
     card.append(el(brief?'summary':'h3',(i+1)+'. '+f.claim+(brief?' · '+f.sources.length+' 条出处':'')));
     md.push(brief?'### 结论 '+(i+1):'## '+f.claim);
     for (const s of f.sources) {
       const url=validUrl(s.url);
       if (!url) continue;
       const prefix=s.ref?s.ref+' · ':'';
-      card.append(btn(prefix+s.title+' ↗',()=>openLink(url),'link'),el('small',url.hostname+'  '+s.date),el('p',s.note));
+      card.append(btn(prefix+s.title+' ↗',()=>openLink(url),'link'),el('small',[url.hostname,s.date].filter(Boolean).join(' · ')));
+      if(s.note) card.append(el('p',s.note));
       md.push('- '+prefix+s.title+' '+s.date+' <'+url.href+'>\n  '+s.note);
     }
     out.append(card);
@@ -1173,7 +1234,8 @@ function openJob(job) {
     while(marker.nextSibling) full.append(marker.nextSibling);
     out.append(full);
   }
-  const actions=el('div','','actions');
+  out.append(receipt(job));
+  const actions=el('div','','actions reportActions');
   actions.append(btn('复制 Markdown',async()=>{if(comparison) await comparison;await copy(md.join('\n\n'))}),
     job.watchId?btn('查看追踪',()=>follows.page()):btn('追踪此主题',()=>follows.save(job)),
     btn('找反例',()=>reuse(job,true)),btn('再查一次',()=>reuse(job,false)),btn('查看历史',historyPage));
@@ -1211,21 +1273,31 @@ function healthPanel(){
 }
 function helpPage() {
   show();
-  out.append(el('h1','如何使用包打听'),healthPanel(),
-    el('p','在问题旁点「＋追踪」或在结构化报告中点「追踪此主题」。默认每 7 天提醒，自动复查需单独确认，使用 Mira 默认模型和仅网页模式。面板关闭时不启动调查。对比只检查结论文字和引用链接，不能直接判断事实反转。'),
-    el('p','展开「调查策略」可套用模板，或先点一种主方法，再搭配另一种。可设置优先来源、公开调查重点、报告结构和反例偏好。优先来源只影响查找和排序，不增加平台权限。模板不保存问题、会话、模型或付费设置。调查重点会交给模型，请勿填写隐私信息。'),
-    el('p','在「任务」里查看排队、执行和回传状态。独立调查与关联会话按顺序运行，关联回答在轮到执行时读取。当前会话直接发送。后台服务中断后，可继续尚未启动的排队任务，已启动的任务请先恢复原回执。完成提醒只在插件面板内显示。'),
-    el('p','问题和引用条数按来源保存在插件存储中，最多保留最近 16 份。可点「清空草稿」删除当前草稿。请勿输入隐私信息。切换来源和复用报告时默认仅查网页。'),
-    el('p','展开「模型与思考」可以为后台任务选择智能体、模型和思考深度。勾选「仅下次」后，提交一次调查或选题就会恢复常用设置。当前会话沿用原会话的模型。'),
-    el('p','关联会话会尝试识别当前窗口，发送前请核对来源。切换窗口后可点「切换引用」，只有点击调查或提取才会读取所选回答。'),
-    el('p','后台任务需要 Node.js 20+ 和托管服务权限。需要停止时请等待停止确认。若跟踪中断，可在历史中打开任务，尝试「恢复原任务」。只核对原回执，不会重跑。'),
-    el('p','没有个人 Plus 可以选「仅网页」，六种调查方式都能用。会话需要支持网页搜索，无法直接访问的平台内容可能缺失。连接状态只表示会话绑定，不代表会员或搜索权限。'),
-    el('p','当前会话模式会把任务发给正在使用的工作会话。外部检索只应使用可公开的信息。选题也会使用模型用量。'),
-    el('p','三站速查通过 Mira 全网数据各查一页小红书、知乎和 B 站，预算 0.034 额度。无权限或价格超出预算时跳过。报告可展开证据明细，查看会话提交的候选、去重和估算费用。'),
-    el('p','全网数据会先查询平台和价格，再请求可用的数据。预算只约束调查提示，模型用量另计。请以 Mira 账单为准。'),
-    el('p','历史保存在 Mira 插件存储中，跨会话查看。删除历史不会清除会话或停止调查。会话连接只确认发送目标。若会话工具缺失，可打开待回传记录，粘贴导入会话回答。'),
-    el('h2','调查方法'));
-  for(const [,name,hint] of modes) out.append(el('p',name+' · '+hint));
+  out.append(el('h1','如何使用包打听'),
+    el('p','输入问题，保留「仅网页」即可开始。后台不可用时，请在「当前会话」核对发送目标。网页调查无需额外安装工具。'),
+    healthPanel());
+  function group(title,...tips) {
+    const section=el('details','','trace');
+    section.append(el('summary',title),...tips.map(t=>el('p',t)));
+    out.append(section);
+  }
+  group('三种模式有什么区别？',
+    '独立调查不读取工作会话。关联会话只在提取选题或调查时读取选中的回答，排队时以实际执行时的内容为准。发送前请核对引用来源。',
+    '当前会话直接向已连接的窗口发送任务，沿用该会话的模型。连接状态只确认发送目标，无法验证会员或搜索权限。');
+  group('没有 Plus 能用吗？怎么计费？',
+    '仅网页无需个人 Plus，六种方法都能用。模型需要支持网页搜索，部分平台内容可能缺失。调查和提取选题都会使用模型用量。',
+    '三站速查计划各查一页小红书、知乎和 B 站，预算 0.034 额度。全网数据先查平台和价格，再按预算请求。权限不足或价格超预算时应跳过。预算是提示中的软约束，实际费用以 Mira 账单为准。',
+    '付费来源只选一次，提交后自动恢复仅网页。报告可展开证据明细，查看候选、去重和估算费用。');
+  group('如何选择方法、模板与模型？',
+    ...modes.map(([,name,hint])=>name+' · '+hint),
+    '展开「调查策略」可搭配方法、指定优先来源、报告结构和反例偏好。优先来源不会增加权限。模板不保存问题、会话、模型或付费设置。调查重点会交给模型，请只填公开信息。',
+    '展开「模型与思考」可为后台任务选择智能体、模型和思考深度。勾选「仅下次」后，提交一次调查或选题就会恢复常用设置。');
+  group('如何停止调查或找回结果？',
+    '后台任务需要 Node.js 20+ 和托管服务权限，按顺序运行。打开「任务」查看进度。停止后请等待确认。服务中断后可继续未启动的排队任务，已启动的任务可尝试「恢复原任务」，只核对回执，不会重跑。',
+    '历史保存在 Mira 插件存储中，删除记录不会清除会话或停止调查。当前会话缺少回传工具时，可打开待回传记录，粘贴导入回答。');
+  group('草稿和追踪如何工作？',
+    '按来源保存问题和引用条数，最多保留 16 份草稿。「清空草稿」只删除当前草稿。请勿输入隐私信息。',
+    '点「＋追踪」或「追踪此主题」，默认每 7 天提醒。自动复查需单独确认，使用 Mira 默认模型和仅网页模式。面板关闭时不会启动复查。完成提醒只在插件面板内显示。对比只检查结论文字和引用链接，无法判断事实是否反转。');
 }
 for (const b of document.querySelectorAll('[data-icon]')) b.prepend(icon(b.dataset.icon));
 for (const b of $('routes').children) b.onclick=()=>{homePage();selectRoute(b.dataset.route)};
@@ -1252,16 +1324,13 @@ $('filterModels').oninput=()=>filterModels(modelEl.value||selection?.model);
 window.addEventListener('focus',detectFocus);
 document.addEventListener('visibilitychange',detectFocus);
 document.addEventListener('pointerenter',()=>{if(Date.now()-lastFocusAt>8000) detectFocus()});
-$('auto').dataset.mode='auto';
-$('auto').onclick=()=>select('auto');
-for (const [id,name,hint] of modes) {
-  const b=btn('',()=>select(id),'method');
-  const label=el('span');
-  label.append(el('strong',name),el('small',hint));
-  b.dataset.mode=id;
-  b.append(icon(id),label);
-  $('methods').append(b);
-}
+for(const [id,name] of modes) $('method').add(new Option(name,id));
+$('method').onchange=()=>select($('method').value);
+$('example').onclick=()=>{
+  if($('topic').value) return;
+  dataMode(false);
+  fill('近 30 天，AI 会议记录工具的用户最常抱怨什么？请列出原文和反例。');
+};
 for (const b of $('sources').children) b.onclick=()=>dataMode(b.dataset.live==='domestic'?'domestic':b.dataset.live==='true');
 $('topic').oninput=()=>{count();notice();saveDraft()};
 $('start').onclick=()=>submit('investigate');
@@ -1281,7 +1350,11 @@ $('sessionDetail').onclick=()=>{
   }
 };
 $('refresh').onclick=()=>route==='current'?binding(true):connectBackground(true);
-selectRoute('independent');
+let userInteracted=false;
+for(const event of ['pointerdown','keydown','input','change']){
+  document.addEventListener(event,()=>{userInteracted=true},{once:true,capture:true});
+}
+selectRoute('independent',true);
 initDrafts();
 initTasks();
 follows.init();

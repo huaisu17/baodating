@@ -10,6 +10,14 @@ The two background modes require desktop Mira (port from `MIRASIM_HOST_PORT`, de
 
 > **Works without Personal Plus.** Keep the default **Web only** (`仅网页`) mode to use all six research workflows using your session's web search. Personal Plus users can opt in to **Live Data** (`全网数据`) with selectable soft budget tiers (`0.10` / `0.30` / `1.00` credits).
 
+## 1.0.0
+
+Web only is the default. If the local service is unavailable on first launch, the untouched form switches to the current session. Check the destination before sending. **试填示例** fills in a question without sending it. Pick a method and time range on one row, then expand strategy or model preferences as needed. Background work requires local Node.js 20+ and Mira service permissions.
+
+Paid data choices apply to one submission. Queued jobs keep their budget and the form resets to Web only. Budgets are advisory and model usage is separate. Reports lead with findings and original links. If a receipt is available after an interruption, try recovering it before starting another investigation.
+
+The task list and alerts exclude records marked as belonging to another user. Legacy current-session records without owner information retain their previous visibility.
+
 ## Topic tracking in 0.9.0
 
 Select **＋追踪** beside a question or **追踪此主题** in a structured report. A saved report supplies the first comparison. Open **追踪** for manual reviews and 1, 7 or 30 day reminders. Each review uses Mira's default model in an independent session with web search only. It consumes model quota. Linked conversations, paid data, model overrides and Python scripts are excluded.
@@ -52,9 +60,9 @@ The agent sends up to 90 candidate records and call receipts to bdt_rank_v3. The
 
 ## Public-source research
 
-Select **近期动态** or let Auto choose it. With the last30days option checked, the session agent is instructed to run the bundled Python 3.10+ script, sending short public terms to Hacker News (Algolia) and DEV. This also applies in Web only mode. Uncheck the option to use only the session's search tools. The agent may need permission to execute Python. With missing runtime, skill path, or permission, it should use web search and report the fallback. Open the report's method row for agent-reported per-query counts. Counts describe adapter results before cross-source fusion. They are not independent verification of tool activity.
+Select **近期动态** or let Auto choose it. With the optional last30days setting enabled (off by default), the session agent is instructed to run the bundled Python 3.10+ script, sending short public terms to Hacker News (Algolia) and DEV. This also applies in Web only mode. Uncheck the option to use only the session's search tools. The agent may need permission to execute Python. With missing runtime, skill path, or permission, it should use web search and report the fallback. Open the report's method row for agent-reported per-query counts. Counts describe adapter results before cross-source fusion. They are not independent verification of tool activity.
 
-This release embeds selected MIT-licensed [last30days v5.1.2](https://github.com/mvanhorn/last30days-skill/releases/tag/v5.1.2) modules for retrieval, scoring, deduplication and rank fusion. It omits the upstream CLI, credential handlers and other providers. See [provenance](skills/bdt-recent/UPSTREAM.md). Other modes still use Baodating's own workflows. Screenshots illustrate the original 0.1 interface.
+This release embeds selected MIT-licensed [last30days v5.1.2](https://github.com/mvanhorn/last30days-skill/releases/tag/v5.1.2) modules for retrieval, scoring, deduplication and rank fusion. It omits the upstream CLI, credential handlers and other providers. See [provenance](skills/bdt-recent/UPSTREAM.md). Other modes still use Baodating's own workflows.
 
 ## Quick Start (4 Steps)
 
@@ -64,7 +72,7 @@ This release embeds selected MIT-licensed [last30days v5.1.2](https://github.com
    - Type a question (up to 600 characters; keep it public — no secrets or private data) or click **从对话提取** to suggest 1–3 searchable topics from the conversation (no web calls; uses session model quota).
    - Keep **智能选择** (auto) or pick one of the six workflows below, plus a time window (`不限时间`, `今天`, `近 7 天`, `近 30 天`, `近 90 天`, `近一年`).
    - Stay on **仅网页** (default, no Plus required) or switch to **全网数据** with a `0.10` / `0.30` / `1.00` credit budget.
-4. **Review & Reuse**: Completed reports return via the `bdt_report_v3` tool with a summary, up to 6 findings (1–3 `http(s)` source links each), limitations, and estimated data usage. Copy as Markdown, click **找反例** to prefill a counter-evidence follow-up, re-run, or browse cross-session history.
+4. **Review & Reuse**: Structured reports include a summary, up to 6 findings (1–3 `http(s)` source links each), limitations, and estimated data usage. If callback tools are unavailable, import the reply from the pending record. Copy as Markdown, click **找反例** to prefill a counter-evidence follow-up, re-run, or browse cross-session history.
 
 ## Standard vs. Personal Plus
 
@@ -89,19 +97,19 @@ This release embeds selected MIT-licensed [last30days v5.1.2](https://github.com
 
 ## Screenshots
 
-### 1. Session Binding, Topic Extraction & Offline Guard
+### 1. Independent Research
 
-![Session binding, topic extraction and offline guard](pro.mira/assets/shot-1-guide.png)
+![Independent research and example question](pro.mira/assets/shot-1-guide.png)
 
-### 2. Six Workflows & Budget Modes
+### 2. Combine Methods and Save Templates
 
-![Six workflows and budget modes](pro.mira/assets/shot-2-modes-budget.png)
+![Strategy preferences and templates](pro.mira/assets/shot-2-modes-budget.png)
 
-### 3. Structured Report & Cross-Session History
+### 3. Findings and Sources
 
-> Sample entries below use illustrative placeholder domains (`example.com` / `example.org`) to demonstrate layout.
+> This sample uses offline data and placeholder links on `example.org`.
 
-![Structured report and cross-session history](pro.mira/assets/shot-3-report-history.png)
+![Findings with links and limitations](pro.mira/assets/shot-3-report-history.png)
 
 ## Permissions & Safety Design
 
@@ -136,7 +144,7 @@ python tests/smoke.py                                                  # offline
 | Field | Value |
 |---|---|
 | Plugin ID | `huaisu17.baodating@mira` |
-| Version | `0.9.0` |
+| Version | `1.0.0` |
 | Category | `data` |
 | Surfaces | `desktop`, `web` (`scope: session`) |
 | Declared and host-derived permissions | `session:read`, `session:activity`, `session:prompt`, `host:run`, `host:service` |

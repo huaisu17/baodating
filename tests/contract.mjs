@@ -18,6 +18,9 @@ const ctx={space:{storage:{get:async k=>data.get(k),set:async(k,v)=>data.set(k,v
 const job={id,mode:'recent',publicEngine:true,kind:'investigate',topic:'test'};
 const report={id,methods:['recent'],fallback:'无 Python',summary:'无可靠证据',usage:'网页',limits:'样本不足',findings:[]};
 await assert.rejects(deliver(report,ctx));
+data.set('job.'+id,{...job,owner:'first'});
+await assert.rejects(deliver(report,{...ctx,me:{id:'second'}}),/回传用户/);
+assert.equal(data.get('job.'+id).result,undefined);
 data.set('job.'+id,job);
 await assert.rejects(deliver({...report,fallback:''},ctx));
 await assert.rejects(deliver({...report,methods:['deep']},ctx));

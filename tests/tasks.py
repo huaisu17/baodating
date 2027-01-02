@@ -76,6 +76,13 @@ def run():
         page.locator(".entry:has-text('未完成')").click()
         page.wait_for_selector("button:has-text('编辑后重试')")
         assert "模拟连接断开" in page.inner_text(".runState")
+        resume = page.locator("button:has-text('恢复原任务')")
+        assert resume.is_hidden()
+        page.evaluate("""() => {
+            const [,run]=[...mockData].find(([key,v])=>key.startsWith('run.') && v.phase==='failed');
+            run.sessionKey='test-run';
+        }""")
+        resume.wait_for(state="visible")
         page.click("#history")
         page.locator(".entry:has-text('排队已暂停')").click()
         page.wait_for_selector("button:has-text('继续排队')")

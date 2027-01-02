@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {execute,compose,miraPort} from '../pro.mira/service/runner.mjs';
 import {modelChoices,validateSelection} from '../pro.mira/service/models.mjs';
 import {importReply,deliver} from '../pro.mira/functions.js';
-const app='plugin:baodating-dev-v2@dev',id='bdt-1234567890123456';
+const app='plugin:huaisu17.baodating@mira',id='bdt-1234567890123456';
 const base={id,route:'independent',kind:'investigate',topic:'近况',mode:'deep',days:30,budget:0,publicEngine:false,counter:false,domestic:false};
 const catalog={agent:'codex',models:[{id:'a'},{id:'b'}],effort:[{id:'low'}],effortByModel:{a:[{id:'high'}],b:[]}};
 const chosen={agent:'codex',model:'a',effort:'high'};
@@ -15,7 +15,7 @@ for(const test of ['solo','linked','missing','cancel','demo','resumed','recovery
   const job={...base};
   if(test==='custom') job.selection=chosen;
   if(test==='linked'||test==='missing') Object.assign(job,{route:'linked',sourceKey:test,depth:5});
-  if(test==='demo') Object.assign(job,{kind:'suggest',diagnostic:true});
+  if(test==='demo') Object.assign(job,{kind:'suggest',route:'linked',sourceKey:'linked',depth:1});
   const data=new Map([['job.'+id,job]]);
   const ctx={space:{storage:{get:k=>data.get(k),set:(k,v)=>data.set(k,v)}}};
   const receipt={sessionKey:'new',taskId:'task'};
@@ -33,7 +33,7 @@ for(const test of ['solo','linked','missing','cancel','demo','resumed','recovery
     async start(ref,prompt,settings){
       assert.deepEqual(settings,test==='custom'?chosen:{});
       starts++;
-      assert.equal(prompt.includes('授权摘要'),test==='linked');
+      assert.equal(prompt.includes('授权摘要'),job.route==='linked');
       assert.ok(!prompt.includes('私人请求'));
       if(test==='cancel'||test==='race') data.set('cancel.'+id,true);
       return receipt;
@@ -59,7 +59,7 @@ for(const test of ['solo','linked','missing','cancel','demo','resumed','recovery
   assert.equal(run.actualModel,'实际模型');
   assert.equal(run.actualEffort,'low');
   if(!resuming){
-    assert.equal(run.contextCount,test==='linked'?1:0);
+    assert.equal(run.contextCount,job.route==='linked'?1:0);
     assert.ok(run.elapsedMs>=0);
   } else assert.equal(run.elapsedMs,undefined);
   await assert.rejects(go());
