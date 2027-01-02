@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>包打听 · 调查助手</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header>
+  <button id="home" aria-label="返回调查首页"><img src="icon.png" alt=""><strong>包打听</strong><small id="version">1.4.0</small></button>
+  <button id="following" title="持续追踪">追踪<span id="dueDot" hidden></span></button>
+  <button id="history" data-icon="history" title="任务中心与历史">任务<span id="taskCount" hidden></span></button>
+  <button id="help" data-icon="help" aria-label="使用说明"></button>
+</header>
+<nav id="routes" class="segments" aria-label="执行方式">
+  <button data-route="independent">独立调查</button>
+  <button data-route="linked">关联会话</button>
+  <button data-route="current">当前会话</button>
+</nav>
+<aside id="sessionBar" data-state="checking" aria-label="执行状态">
+  <div class="sessionLine">
+    <button id="sessionDetail" aria-expanded="false" aria-controls="sessionHint">
+      <span id="connection">检查中</span><span id="sessionTitle">正在读取会话…</span>
+    </button>
+    <button id="refresh" data-icon="refresh" title="刷新会话连接" aria-label="刷新会话连接"></button>
+  </div>
+  <p id="sessionHint" hidden></p>
+  <p id="fallbackHint" hidden>后台暂不可用，已选当前会话。请核对会话，点击开始后才会发送。</p>
+</aside>
+<section id="contextPicker" hidden>
+  <div class="line"><small id="focusLabel">正在识别活跃会话…</small><button id="useFocus" class="text" hidden>切换引用</button></div>
+  <select id="sourceKey" aria-label="引用会话"></select>
+  <div class="line"><label for="depth">引用最近的模型回答</label><select id="depth"><option value="1">1 条</option><option value="3">3 条</option><option value="5">5 条</option></select></div>
+  <p>会将所选回答的节选（共最多 3000 字）交给独立调查模型。请避免选择含隐私信息的对话。</p>
+</section>
+<main>
+<div id="taskNews" class="line" role="status" hidden><button id="taskLink"></button><button id="dismissNews" aria-label="忽略提醒">×</button></div>
+<section id="form">
+  <div class="hero">
+    <svg viewBox="0 0 168 90" aria-hidden="true">
+      <circle cx="111" cy="45" r="34" fill="#f8b65d"/>
+      <path d="M5 80 55 43 70 54 86 39 120 66 157 40 180 67V95H5" fill="#b8d6c0"/>
+      <path d="M0 89Q36 55 73 67T172 52V95H0" fill="#78a791"/>
+      <path d="M53 90Q128 60 170 72V95" fill="#31695d"/>
+      <g stroke="#2a6152" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M40 28q6-1 9 4 1-7 8-8M63 16q4-1 7 3 1-5 6-6"/></g>
+      <g transform="translate(101 52) rotate(-23)"><path d="M-26-9 26-4V4L-26 9Z" fill="#183e38"/><rect x="-30" y="-12" width="7" height="24" rx="2" fill="#e58740"/><path d="M1-6V6M20-5V5" stroke="#f8cd83" stroke-width="4"/></g>
+      <path d="M88 91 102 56 117 91M102 58V91" stroke="#183e38" stroke-width="4" fill="none"/><circle cx="102" cy="55" r="5" fill="#e58740" stroke="#183e38" stroke-width="2"/>
+    </svg>
+    <h1>想打听点什么？</h1>
+    <p>输入问题，查看结论和原文</p>
+  </div>
+  <div class="editor">
+    <textarea id="topic" rows="3" maxlength="600" aria-label="调查问题" placeholder="例如，最近大家用 AI 做会议记录，最常遇到什么问题？"></textarea>
+    <div class="line"><button id="example" class="text">试填示例</button><button id="suggest" data-icon="bubble">从对话提取</button><small id="count">0 / 600</small></div>
+  </div>
+  <div class="line" id="draftRow"><small id="draftState" role="status"></small><button id="watchTopic" class="text">＋追踪</button><button id="clearDraft" class="text">清空草稿</button></div>
+  <div id="topics"></div>
+  <div class="quickOptions">
+    <label>调查方式<select id="method"><option value="auto">智能选择</option></select></label>
+    <label>时间范围<select id="days">
+      <option value="0">不限时间</option><option value="1">今天</option><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="90">近 90 天</option><option value="365">近一年</option>
+    </select></label>
+  </div>
+  <details id="strategyBox">
+    <summary>调查策略 <strong id="strategySummary">自定义与常用模板</strong></summary>
+    <div class="line"><label for="templateChoice">套用模板</label><select id="templateChoice"><option value="">选择模板…</option></select></div>
+    <div class="line"><label for="also">搭配方法</label><select id="also"><option value="">不搭配</option></select></div>
+    <div class="line"><label for="priority">优先来源</label><select id="priority"><option value="">不限来源</option></select></div>
+    <small>优先查找并调整排序。仅网页下只查公开内容。</small>
+    <div class="line"><label for="layout">报告结构</label><select id="layout">
+      <option value="standard">标准报告</option><option value="brief">结论速览</option><option value="evidence">证据优先</option>
+    </select></div>
+    <label for="focusNote">调查重点（可选）</label>
+    <textarea id="focusNote" maxlength="160" placeholder="例如，重点区分个人用户和团队用户的抱怨。只填公开信息。"></textarea>
+    <label id="counterRow"><input type="checkbox" id="counter">重点寻找反例和失败案例</label>
+    <div class="line"><input type="text" id="templateName" maxlength="24" placeholder="给模板起个名字" aria-label="模板名称"><button class="secondary" id="saveTemplate">保存模板</button></div>
+    <small>保存方法、偏好、时间范围和公开源开关。套用后默认仅网页。</small>
+    <div class="line"><button class="text" id="resetStrategy">重置策略</button><button class="text" id="deleteTemplate" hidden>删除模板</button></div>
+    <small role="status" id="strategyFeedback"></small>
+  </details>
+  <details id="modelBox">
+    <summary><span>模型与思考</span><strong id="modelSummary">跟随 Mira 默认</strong></summary>
+    <div class="line"><label><input id="temporary" type="checkbox"> 仅下次后台任务使用</label></div>
+    <div class="line"><label for="agentChoice">智能体</label><select id="agentChoice"><option value="">跟随 Mira 默认</option></select></div>
+    <div id="modelChoices" hidden>
+      <input type="search" id="filterModels" aria-label="筛选模型" placeholder="按模型名或服务商搜索">
+      <div class="line"><label for="modelChoice">模型</label><select id="modelChoice"></select></div>
+      <div class="line"><label for="effortChoice">思考深度</label><select id="effortChoice"></select></div>
+    </div>
+    <small id="modelHelp">设置仅用于独立调查和关联会话。</small>
+    <div class="line"><button id="resetModels" class="text">跟随 Mira 默认</button><button id="reloadModels" class="text">刷新目录</button></div>
+  </details>
+  <details id="engineRow">
+    <summary><span>调查来源</span><strong id="sourceSummary">网页搜索</strong></summary>
+    <label><input type="checkbox" id="engine">补充免费公开源 · last30days</label>
+    <p>需要 Python 3.10+，不可用时继续查网页。无需个人 Plus。</p>
+    <div id="publicSources" hidden>
+      <label for="sourcePreset">来源组合</label>
+      <select id="sourcePreset">
+        <option value="smart">智能匹配</option><option value="zh">中文互联网</option>
+        <option value="global">全球技术社区</option><option value="ai">AI 前沿动态</option>
+        <option value="reviews">产品口碑调查</option><option value="study">学术与权威资料</option>
+        <option value="custom">自定义来源</option>
+      </select>
+      <div id="customSources" role="group" aria-label="自选 1 至 4 个来源" hidden></div>
+      <div id="sourcePreview"></div>
+      <small id="sourcePrivacy"></small>
+      <label for="publicRepo">GitHub 公开仓库 · 选填</label>
+      <input id="publicRepo" type="text" maxlength="140" spellcheck="false" autocomplete="off" placeholder="例如 microsoft/vscode">
+      <small>向 GitHub 查询此仓库的发布记录和 Issues，各一页，不使用账号。</small>
+      <label for="releaseFeed">官方发布订阅</label>
+      <select id="releaseFeed"><option value="">不附加 RSS</option><option value="python">Python</option><option value="node">Node.js</option></select>
+      <small>仓库和官方订阅仅本次使用。订阅只覆盖近期条目，不能保证查全。</small>
+    </div>
+  </details>
+  <div class="segments" id="sources"><button data-live="false" data-icon="web">仅网页</button><button data-live="domestic">三站速查</button><button data-live="true" data-icon="layers">全网数据</button></div>
+  <div id="threeSites" hidden><span>小红书</span><span>知乎</span><span>B 站</span><strong>0.034 额度</strong></div>
+  <div id="budgetRow" class="line" hidden><label for="budget">数据预算</label><select id="budget"><option value="0.1">0.10 额度</option><option selected value="0.3">0.30 额度</option><option value="1">1.00 额度</option></select></div>
+  <p id="cost"></p>
+  <div role="status" id="feedback" hidden></div>
+  <button id="start" class="primary" data-icon="search">开始调查</button>
+  <p id="binding">使用当前会话的模型额度</p>
+</section>
+<section id="other" hidden></section>
+<div role="status" id="notice" hidden></div>
+</main>
+<script src="modes.js"></script><script src="strategies.js"></script><script src="tracking.js"></script><script src="recovery.js"></script><script src="report.js"></script><script src="export.js"></script><script src="panel.js"></script>
+</body></html>
