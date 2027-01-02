@@ -156,7 +156,22 @@ select{padding:4px;background:var(--soft);font-weight:500}option{background:var(
 .finding h3{font-size:15px;line-height:1.5}
 #other .finding p{margin:6px 0 0}
 .reportActions{display:grid;grid-template-columns:1fr 1fr}
-.reportActions button:first-child{grid-column:1/-1;background:#146249;color:white;font-weight:600}
+.reportActions button:first-child{background:#146249;color:white;font-weight:600}
+.reportActions button:nth-child(2){color:var(--accent);background:var(--tint);font-weight:600}
+.quality{margin:10px 0;border:1px solid var(--edge);padding:10px 12px;border-radius:12px;font-size:12px}
+.quality summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.quality div,.quality small{display:block;margin-top:6px}
+.coverage{display:inline-block;margin:5px 0;color:var(--sub)}
+.evidenceSides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:9px;margin-top:5px}
+.side{border-left:3px solid var(--edge);padding:7px 10px;background:var(--soft);border-radius:0 9px 9px 0;min-width:0}
+.side strong{font-size:12px}
+.side.support{background:var(--tint);border-color:var(--accent)}
+.side.support strong{color:var(--accent)}
+.side.counter{background:var(--warm);border-color:var(--warn)}
+.side.counter strong{color:var(--warn)}
+.side.unknown{grid-column:1/-1}
+#other .side p{font-size:12px}
+.side .link{font-weight:600;white-space:normal}
 #taskCount{border-radius:12px;padding:0 5px;background:var(--accent);color:var(--paper);font-size:11px}
 #taskNews{background:var(--tint);padding:7px 10px;border-radius:11px;margin-bottom:10px;color:var(--accent);font-size:13px}
 #taskLink{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

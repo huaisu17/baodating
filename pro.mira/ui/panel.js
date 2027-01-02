@@ -1042,178 +1042,9 @@ function reuse(job,counter) {
     notice('已填入原问题。请核对来源，默认仅查网页。');
   }));
 }
-function trace(r) {
-  if (!r.methods?.length) return [];
-  const lines=['调查方法 · '+r.methods.map(nameOf).join('、')];
-  if (r.fallback) lines.push('未使用脚本 · '+r.fallback);
-  if (r.audit?.length) {
-    lines.push('last30days 5.1.2 · 会话回传，合并前统计');
-    for(const x of r.audit) {
-      const src=x.source==='hackernews'?'Hacker News':'DEV';
-      const state=x.status==='ok'?'完成':x.status==='partial'?'部分失败':'请求失败';
-      lines.push(src+' · '+x.query+' · '+state+' · 返回 '+x.received+' / 窗口内 '+x.in_window+' / 保留 '+x.kept);
-    }
-  }
-  return lines;
-}
 const channelNames={xiaohongshu:'小红书',zhihu:'知乎',bilibili:'B 站',web:'网页',hackernews:'Hacker News',devto:'DEV'};
 const strategies=window.createStrategies({$,modes,channels:channelNames,getMode:()=>mode,
   select,webOnly:()=>dataMode(false),stored,storage:sdk?.storage});
-function showPool(pool,md,strategy,target=out,provisional=false){
-  const {ranked,stats,calls,estimated,over}=pool;
-  const section=el('details','','evidence');
-  section.open=over || (!provisional&&(!ranked.length || strategy?.layout==='evidence'));
-  const headline=provisional?'查看候选证据 · '+ranked.length+' 条可查看':'证据明细 · '+stats.submitted+' 条候选，保留 '+stats.unique+' 条';
-  section.append(el('summary',headline));
-  if(provisional) section.append(el('p','已收到 '+stats.submitted+' 条，去重筛选后保留 '+stats.unique+' 条。这些材料尚未核验，不能直接当作报告结论。'));
-  const excluded='已排除 '+stats.invalid+' 条无效或不支持的内容、'+stats.undated+' 条日期不明、'+stats.outside+' 条超出日期范围、'+stats.duplicates+' 条重复。';
-  section.append(el('p',excluded));
-  md.push('## '+headline,excluded);
-  if(strategy?.priority){
-    const detail='优先来源 · '+channelNames[strategy.priority]+'。基础分占 95%，匹配来源加 5 分。当前展示 '+ranked.filter(r=>r.src===strategy.priority).length+' 条来自该来源。';
-    section.append(el('p',detail));
-    md.push(detail);
-  }
-  if(calls.length){
-    const cost='按会话记录估算 '+estimated+' 额度'+(over?' · 已超出所选预算':'');
-    section.append(el('strong',cost,over?'costAlert':''));
-    md.push(cost);
-    for(const call of calls){
-      const label=channelNames[call.endpoint.split('.')[0]]||call.endpoint;
-      const info=label+' · '+({ok:'有数据',empty:'无结果',error:'失败',skipped:'跳过'})[call.status]+
-        (call.status==='ok'?' · '+call.price+' 额度':'');
-      section.append(el('div',info));
-      md.push('- '+info);
-    }
-  }
-  if (ranked.length) {
-    const note='展示前 '+ranked.length+' 条。排序考虑主题、日期和站内互动，分数不代表可信度。';
-    section.append(el('p',note));
-    md.push(note);
-  }
-  for (const entry of ranked){
-    const url=validUrl(entry.url);
-    if(!url) continue;
-    const item=el('div','','entryLine');
-    const line=[entry.ref,channelNames[entry.src],entry.date||'无日期','排序分 '+entry.score].join(' · ');
-    item.append(el('small',line),btn(entry.title+' ↗',()=>openLink(url),'link'));
-    if(entry.note) item.append(el('p',entry.note));
-    section.append(item);
-    md.push('- '+line+' '+entry.title+' <'+url.href+'>');
-  }
-  target.append(section);
-}
-function receipt(job){
-  const epoch=view,r=job.result;
-  const box=el('details','','receipt');
-  const summary=el('summary'),body=el('div');
-  box.append(summary,body);
-  function render(run){
-    const pending=job.route&&!terminal(run)&&Date.now()-(run?.startedAt||job.at)<900000;
-    const actual=run?.actualModel||'未回传';
-    const effort=run?.actualEffort?levelName(run.actualEffort):'未回传';
-    const duration=Number.isFinite(run?.elapsedMs)?(run.elapsedMs/1000).toFixed(1)+' 秒':'未回传';
-    summary.textContent='执行详情 · '+(pending?'等待后台回执':job.route?actual:'当前会话');
-    const rows=[
-      '来源 · '+(job.route==='linked'?job.sourceTitle||'关联会话 #'+job.sourceKey?.slice(-6):job.route?'独立调查':'当前会话'),
-      '请求配置 · '+(job.route?choiceLabel(job.selection):'沿用当前会话')
-    ];
-    if(job.route) rows.push('实际模型 · '+actual+'　思考深度 · '+effort,'后台耗时 · '+duration);
-    if(run?.startedAt&&run?.queuedAt) rows.push('排队等待 · '+Math.max(0,Math.round((run.startedAt-run.queuedAt)/1000))+' 秒');
-    if(job.route==='linked') rows.push('计划引用 '+job.depth+' 条回答 · 实际 '+(Number.isInteger(run?.contextCount)?run.contextCount+' 条':'未回传'));
-    if(job.strategy) rows.push('调查策略 · '+strategies.describe(job.strategy));
-    if(job.route&&run?.message) rows.push(run.message);
-    rows.push('结果 · '+(r.imported?(run?.recovered?'后台原文恢复':'导入原文')+'，引用未核验':'结构化回传'));
-    if(!r.imported){
-      const count=new Set(r.findings.flatMap(f=>f.sources.map(s=>validUrl(s.url)?.href)).filter(Boolean)).size;
-      rows.push((r.pool?'候选 '+r.pool.stats.submitted+' 条 · 保留 '+r.pool.stats.unique+' 条 · ':'')+'引用 '+count+' 个不同链接');
-    }
-    const pool=r.pool||job.pool;
-    rows.push(job.budget==null?'数据预算 · 未记录':job.budget?'全网数据预算 '+job.budget+' · '+(pool?.calls?.length?'估算 '+pool.estimated+' 额度':'费用未回传'):'仅网页 · 未授权付费数据');
-    rows.push('模型用量另计，实际费用以 Mira 账单为准。');
-    body.replaceChildren(...rows.map(v=>el('div',v)));
-    return pending;
-  }
-  async function read(){
-    const run=await stored('run.'+job.id).catch(()=>null);
-    if(epoch!==view) return;
-    if(render(run||job.run)) timer=setTimeout(read,2000);
-  }
-  if(render(job.run)) read();
-  else if(job.route&&!job.run) read();
-  return box;
-}
-function showImported(job,meta) {
-  const {title,reply}=job.result;
-  out.append(el('h1',title),el('small',meta),receipt(job),el('p','会话导入 · 以下为原回答，未通过插件核验引用。','card lead'));
-  renderReply(out,reply);
-  if(job.pool) showPool(job.pool,[],job.strategy,out,true);
-  const actions=el('div','','actions');
-  actions.append(btn('复制 Markdown',()=>copy(reply)),btn('找反例',()=>reuse(job,true)),btn('再查一次',()=>reuse(job,false)),btn('查看历史',historyPage));
-  out.append(actions);
-}
-function openJob(job) {
-  const r=job.result;
-  if (!r) return waitFor(job);
-  markSeen(job);
-  if (job.kind==='suggest') return chooseTopics(job);
-  show();
-  const method=r.methods?.length?r.methods.map(nameOf).join(' + '):nameOf(job.mode);
-  const meta=method+' · '+(job.days?'近 '+job.days+' 天':'不限时间')+' · '+new Date(job.at).toLocaleDateString('zh-CN');
-  if (r.imported) return showImported(job,meta);
-  const layout=job.strategy?.layout;
-  const md=['# '+r.title,meta,job.topic];
-  out.append(el('h1',r.title),el('small',meta));
-  const comparison=job.watchId?follows.compare(job,md):null;
-  const marker=out.lastChild;
-  if(job.strategy) md.push('调查策略 · '+strategies.describe(job.strategy));
-  if(layout==='evidence'&&r.pool) showPool(r.pool,md,job.strategy);
-  out.append(el('div',r.summary,'card lead'));
-  const lines=trace(r);
-  if (lines.length>1) {
-    const detail=el('details','','trace');
-    detail.open=Boolean(r.fallback || r.audit?.some(x=>x.status!=='ok'));
-    detail.append(el('summary',lines[0]+(r.audit?.length?' · last30days':'') ),...lines.slice(1).map(l=>el('div',l)));
-    out.append(detail);
-  }
-  md.push(r.summary,...lines);
-  if(layout==='brief'&&r.findings.length) md.push('## 结论速览',r.findings.map(f=>'- '+f.claim).join('\n'),'## 引用与出处');
-  if (!r.findings.length) out.append(el('h3','暂无可核实的原文证据'));
-  else {
-    const urls=new Set(r.findings.flatMap(f=>f.sources.map(s=>validUrl(s.url)?.href)).filter(Boolean));
-    out.append(el('h2',r.findings.length+' 条发现 · '+urls.size+' 个原文链接','findingsTitle'));
-  }
-  for (const [i,f] of r.findings.entries()) {
-    const brief=layout==='brief';
-    const card=el(brief?'details':'article','',brief?'card briefSources':'card finding');
-    card.append(el(brief?'summary':'h3',(i+1)+'. '+f.claim+(brief?' · '+f.sources.length+' 条出处':'')));
-    md.push(brief?'### 结论 '+(i+1):'## '+f.claim);
-    for (const s of f.sources) {
-      const url=validUrl(s.url);
-      if (!url) continue;
-      const prefix=s.ref?s.ref+' · ':'';
-      card.append(btn(prefix+s.title+' ↗',()=>openLink(url),'link'),el('small',[url.hostname,s.date].filter(Boolean).join(' · ')));
-      if(s.note) card.append(el('p',s.note));
-      md.push('- '+prefix+s.title+' '+s.date+' <'+url.href+'>\n  '+s.note);
-    }
-    out.append(card);
-  }
-  md.push('## 局限与反例',r.limits,'## 数据使用（智能体估算）',r.usage);
-  out.append(el('h3','局限与反例'),el('p',r.limits),el('h3','数据使用 · 智能体估算'),el('p',r.usage));
-  if(r.pool&&layout!=='evidence') showPool(r.pool,md,job.strategy);
-  if(job.watchId&&job.baseline&&r.findings.length){
-    const full=el('details','','fullReport');
-    full.append(el('summary','展开本次完整报告'));
-    while(marker.nextSibling) full.append(marker.nextSibling);
-    out.append(full);
-  }
-  out.append(receipt(job));
-  const actions=el('div','','actions reportActions');
-  actions.append(btn('复制 Markdown',async()=>{if(comparison) await comparison;await copy(md.join('\n\n'))}),
-    job.watchId?btn('查看追踪',()=>follows.page()):btn('追踪此主题',()=>follows.save(job)),
-    btn('找反例',()=>reuse(job,true)),btn('再查一次',()=>reuse(job,false)),btn('查看历史',historyPage));
-  out.append(actions);
-}
 function healthPanel(){
   const box=el('section','','receipt'),results=el('div');
   results.setAttribute('role','status');
@@ -1254,6 +1085,10 @@ function helpPage() {
     section.append(el('summary',title),...tips.map(t=>el('p',t)));
     out.append(section);
   }
+  group('报告里的支持与反例怎么看？',
+    '一条材料对不同结论可能有不同作用。绿色为支持，橙色为反例与质疑。未标立场的材料单独展示。来源类型由模型判断，点击链接可核对原文。',
+    '展开「引用检查」查看编号、域名、日期及缺失渠道。域名数量不能证明来源相互独立。排序分只影响阅读顺序。',
+    '「复制交接摘要」在本地提取主要发现、最多 6 个原文链接和局限。粘贴给其他会话前请检查内容。导入的原回答仍可复制 Markdown。'),
   group('三种模式有什么区别？',
     '独立调查不读取工作会话。关联会话只在提取选题或调查时读取选中的回答，排队时以实际执行时的内容为准。发送前请核对引用来源。',
     '当前会话直接向已连接的窗口发送任务，沿用该会话的模型。连接状态只确认发送目标，无法验证会员或搜索权限。');

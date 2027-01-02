@@ -10,6 +10,12 @@ The two background modes require desktop Mira (port from `MIRASIM_HOST_PORT`, de
 
 > **Works without Personal Plus.** Keep the default **Web only** (`仅网页`) mode to use all six research workflows using your session's web search. Personal Plus users can opt in to **Live Data** (`全网数据`) with selectable soft budget tiers (`0.10` / `0.30` / `1.00` credits).
 
+## 1.1.0 · Evidence reports
+
+Structured reports group sources by claim. Supporting evidence, counterexamples and unclassified references stay separate. The model supplies source types and positions. Existing reports retain their original references. Local checks compare IDs and URLs, dates, duplicates and channel receipts without opening the linked pages. Multiple domains can repeat the same story.
+
+Copy the full Markdown report or a shorter handoff with findings, limitations and up to six distinct links. Imported replies retain their unverified label.
+
 ## 1.0.2 · Callback recovery
 
 Open the candidate evidence while the report is pending. If the conversation has finished without returning a report, preview the pasted reply and its deduplicated links before saving. Imported links stay separate from ranked evidence. See the [release checklist](RELEASE.md) for build and acceptance steps.

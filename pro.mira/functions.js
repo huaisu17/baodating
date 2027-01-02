@@ -89,7 +89,9 @@ function normalizeRow(row){
   const [origin,href]=link;
   const hn=canonical(clean(v.discussion,180));
   const src=hn && hn[0]==='hackernews' && origin==='web'?'hackernews':origin;
-  return {src,url:href,title,date:day(v.date||v.time||v.created_time||v.pubdate),
+  const type=row.sourceType;
+  const sourceType=['official','paper','experience','media','social','other'].includes(type)?type:'other';
+  return {src,url:href,title,sourceType,date:day(v.date||v.time||v.created_time||v.pubdate),
     note:plain(v.note||v.desc||v.excerpt||v.description||v.text,160),
     likes:count(v.likes??v.liked_count??v.voteup_count??v.like??v.engagement?.points??v.engagement?.reactions),
     comments:count(v.comments??v.comments_count??v.comment_count??v.review??v.engagement?.comments)};
@@ -222,10 +224,21 @@ export async function importReply(a,ctx) {
 }
 function references(f,job) {
   if (!job.pool) return list(f?.sources,3).map(source).filter(Boolean);
-  const refs=[...new Set(list(f?.refs,3))];
+  const ids=key=>{
+    const value=f?.[key]??[];
+    if(!Array.isArray(value)||value.some(id=>typeof id!=='string')) throw Error(key+' 须为证据编号数组');
+    return new Set(value);
+  };
+  const refs=[...ids('refs')],support=ids('supportRefs'),counter=ids('counterRefs');
+  if(refs.length>3) throw Error('每条发现最多引用 3 个不同编号');
+  for(const id of [...support,...counter]){
+    if(!refs.includes(id)) throw Error('支持和反例编号必须属于该发现的 refs');
+    if(support.has(id)&&counter.has(id)) throw Error('同一发现的支持与反例编号不能重叠');
+  }
   const found=refs.map(id=>job.pool.ranked.find(e=>e.ref===id));
   if (found.some(e=>!e)) throw Error('请只引用本轮排序返回的证据编号');
-  return found.map(e=>({ref:e.ref,title:e.title,date:e.date,note:e.note,url:e.url}));
+  return found.map(e=>({ref:e.ref,title:e.title,date:e.date,note:e.note,url:e.url,
+    sourceType:e.sourceType||'other',stance:support.has(e.ref)?'support':counter.has(e.ref)?'counter':'unknown'}));
 }
 export async function deliver(a,ctx) {
   const {job,key,storage}=await pending(a,ctx);
